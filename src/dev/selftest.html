@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>轻译 · 基础模块自检</title>
+    <script src="./mock-bridge.js"></script>
+  </head>
+  <body>
+    <pre id="out">loading…</pre>
+    <script type="module">
+      import { getConfig, getActiveEngine, resolveSiteRules } from '../common/storage.js';
+      import { composeMessages, parseTranslations, previewPrompt } from '../common/prompt.js';
+      import { collectUnits } from '../content/dom-walker.js';
+
+      const out = [];
+      try {
+        const config = await getConfig();
+        out.push(`providers=${config.providers.map((p) => p.id).join(',')}`);
+        out.push(`active=${JSON.stringify(await getActiveEngine())}`);
+        out.push(`rules=${JSON.stringify(resolveSiteRules(config, 'www.youtube.com'))}`);
+        const messages = composeMessages({
+          prompt: config.prompt,
+          targetLang: 'zh-CN',
+          sourceLang: 'en',
+          context: { title: 'Test Page', summary: 'Summary here', url: 'https://example.com' },
+          glossary: [{ source: 'OpenGame', target: 'OpenGame' }],
+          items: [{ id: 1, text: 'OpenGame is a platform for creators.' }],
+        });
+        out.push(`systemLen=${messages.system.length}`);
+        out.push(`hasContract=${messages.system.includes('Output Format')}`);
+        out.push(`user=${messages.user}`);
+        const parsed = parseTranslations(
+          '```json\n{"tr":[{"i":1,"t":"OpenGame 是创作者的平台。"}]}\n```',
+          [{ id: 1, text: 'OpenGame is a platform for creators.' }],
+        );
+        out.push(`parsed=${JSON.stringify(parsed)}`);
+        out.push(`previewLen=${previewPrompt({ prompt: config.prompt }).messages.system.length}`);
+        const units = collectUnits(document.body, {});
+        out.push(`units=${units.length}`);
+      } catch (error) {
+        out.push(`ERROR: ${error?.stack || error}`);
+      }
+      document.getElementById('out').textContent = out.join('\n');
+      document.title = 'QY_SELFTEST_DONE';
+    </script>
+    <article>
+      <h1>Hello world</h1>
+      <p>This is a <a href="#">sample paragraph</a> for testing.</p>
+      <ul><li>First item</li><li>Second item</li></ul>
+      <div><span>Inline only div text</span></div>
+    </article>
+  </body>
+</html>

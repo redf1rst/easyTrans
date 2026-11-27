@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=400, initial-scale=1" />
+    <title>轻译</title>
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/ui-kit.css" />
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <div class="qy-pop" id="app">
+      <header class="qy-head">
+        <div class="qy-brand">
+          <img
+            class="qy-brand__logo"
+            src="../../icons/logo.svg"
+            width="26"
+            height="26"
+            alt=""
+            aria-hidden="true"
+          />
+          <span class="qy-brand__name">轻译</span>
+          <span class="qy-brand__ver" id="version">1.7.1</span>
+        </div>
+        <button
+          class="qy-icon-btn"
+          id="btnOptions"
+          type="button"
+          title="设置"
+          aria-label="打开设置"
+        ></button>
+      </header>
+
+      <main class="qy-body qy-scroll" id="view">
+        <!-- 首屏骨架：真实内容由 popup.js 在读取配置/页面状态后替换 -->
+        <div class="qy-skel" id="skeleton" aria-hidden="true">
+          <div class="qy-card qy-skel__site">
+            <div class="qy-skel__site-main">
+              <div class="qy-skeleton qy-skel__tile"></div>
+              <div class="qy-skel__lines">
+                <div class="qy-skeleton" style="width: 46%; height: 11px"></div>
+                <div class="qy-skeleton" style="width: 74%; height: 9px"></div>
+              </div>
+              <div class="qy-skeleton qy-skel__pill"></div>
+            </div>
+            <div class="qy-skel__site-foot">
+              <div class="qy-skeleton" style="width: 74px; height: 10px"></div>
+              <div class="qy-skeleton qy-skel__switch"></div>
+            </div>
+          </div>
+          <div class="qy-skeleton qy-skel__main"></div>
+          <div class="qy-card qy-skel__lang">
+            <div class="qy-skel__lang-cell">
+              <div class="qy-skeleton" style="width: 30px; height: 8px"></div>
+              <div class="qy-skeleton" style="width: 64px; height: 11px"></div>
+            </div>
+            <div class="qy-skel__lang-cell">
+              <div class="qy-skeleton" style="width: 30px; height: 8px"></div>
+              <div class="qy-skeleton" style="width: 56px; height: 11px"></div>
+            </div>
+          </div>
+          <div class="qy-card qy-skel__row">
+            <div class="qy-skeleton qy-skel__tile qy-skel__tile--sm"></div>
+            <div class="qy-skeleton" style="width: 52%; height: 10px"></div>
+          </div>
+          <div class="qy-skel__prefs">
+            <div class="qy-skeleton" style="width: 100%; height: 30px"></div>
+            <div class="qy-skeleton" style="width: 100%; height: 28px"></div>
+          </div>
+          <div class="qy-card">
+            <div class="qy-skel__switchrow">
+              <div class="qy-skeleton" style="width: 42%; height: 10px"></div>
+              <div class="qy-skeleton qy-skel__switch"></div>
+            </div>
+            <div class="qy-skel__switchrow">
+              <div class="qy-skeleton" style="width: 34%; height: 10px"></div>
+              <div class="qy-skeleton qy-skel__switch"></div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <footer class="qy-foot">
+        <div class="qy-foot__keys" aria-label="快捷键">
+          <span class="qy-foot__key">
+            <span class="qy-kbd qy-kbd--mini">Alt</span><span class="qy-kbd qy-kbd--mini">A</span>
+            <span>翻译/还原</span>
+          </span>
+          <span class="qy-foot__key">
+            <span class="qy-kbd qy-kbd--mini">Alt</span><span class="qy-kbd qy-kbd--mini">Q</span>
+            <span>划词</span>
+          </span>
+          <span class="qy-foot__key">
+            <span class="qy-kbd qy-kbd--mini">Alt</span><span class="qy-kbd qy-kbd--mini">S</span>
+            <span>字幕</span>
+          </span>
+        </div>
+        <button class="qy-btn qy-btn--ghost qy-btn--sm qy-foot__settings" id="btnAllSettings" type="button">
+          全部设置
+        </button>
+      </footer>
+    </div>
+
+    <script src="../dev/mock-bridge.js"></script>
+    <script type="module" src="./popup.js"></script>
+    
+  </body>
+</html>
+
+

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QingYi E2E Fixture</title>
+    <meta name="description" content="A fixture page for the QingYi end-to-end test." />
+    <style>
+      body { margin: 0; background: #fbfaf7; color: #14130f; font-family: Georgia, serif; }
+      main { max-width: 720px; margin: 0 auto; padding: 56px 24px 120px; }
+      h1 { font-size: 38px; line-height: 1.1; margin: 0 0 12px; letter-spacing: -0.02em; }
+      .byline { color: #6d6a60; font-size: 13px; font-family: sans-serif; margin-bottom: 32px; }
+      p { font-size: 18px; line-height: 1.7; margin: 0 0 20px; }
+      ul { font-size: 18px; line-height: 1.7; }
+      pre { background: #14130f; color: #ddd; padding: 14px; border-radius: 10px; font-size: 12px; }
+      .hidden { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>The craft of quiet interfaces</h1>
+      <div class="byline">By Ada Mori · 8 min read</div>
+      <p>
+        A good interface does not announce itself. It waits, listens, and then gets out of the way.
+        The best compliment a tool can receive is that nobody remembers using it.
+      </p>
+      <p>
+        We spent a year removing things: badges, banners, onboarding tours, and three different
+        kinds of floating buttons. Every removal made the product feel faster, even when the
+        underlying code had not changed at all.
+      </p>
+      <p id="rich-line">
+        Read <a href="https://example.com/docs">the official documentation</a> for the full list of
+        options — then <strong>try it yourself</strong> with <code>npm install</code>.
+      </p>
+      <h2>Small decisions compound</h2>
+      <p>
+        Typography is where restraint pays off first. One typeface, two weights, and a spacing
+        scale that fits on a single page will outperform a dozen clever font pairings.
+      </p>
+      <ul>
+        <li>Prefer one strong accent color over five weak ones.</li>
+        <li>Let motion explain, not decorate.</li>
+        <li>Make the empty state useful.</li>
+      </ul>
+      <p>Here is a small configuration example that stays readable:</p>
+      <pre><code>theme: "quiet"
+motion: "restrained"
+accent: "#0054ff"</code></pre>
+      <p class="hidden">Hidden fixture text must never be translated.</p>
+      <p id="dynamic-host">We will append a paragraph below after a moment.</p>
+      <div class="rich-text" style="display: flex; flex-direction: column; gap: 18px">
+        <p id="flex-line">
+          Flex column rich text should still be translated even though its parent uses a flex layout.
+        </p>
+        <p id="flex-line-2">A second paragraph inside the same flex rich text container.</p>
+      </div>
+      <div style="content-visibility: auto; contain-intrinsic-size: 120px">
+        <p id="cv-line">Offscreen content-visibility paragraph should still be collected for translation.</p>
+      </div>
+      <p id="muted-line" style="color: #8a8a8a">Faint grey page text should still be readable once it has been translated.</p>
+      <div class="sidenotes" aria-hidden="true">
+        <aside class="sidenote">
+          <div>
+            <p id="sidenote-line">
+              Working around people like this is one of the cardinal social skills of succeeding in big tech companies.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>

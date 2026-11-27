@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="轻译">
+  <title>轻译</title>
+  <defs>
+    <linearGradient id="qy-bg" x1="0" y1="0" x2="0.28" y2="1">
+      <stop offset="0%" stop-color="#1B6BFF"/>
+      <stop offset="100%" stop-color="#003ECA"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#qy-bg)"/>
+  <rect x="15" y="16" width="70" height="58" rx="15" fill="#B6DAFF" fill-opacity="0.44"/>
+  <rect x="27" y="28" width="41" height="7.5" rx="3.75" fill="#FFFFFF" fill-opacity="0.85"/>
+  <rect x="27" y="42" width="27" height="7.5" rx="3.75" fill="#FFFFFF" fill-opacity="0.65"/>
+  <rect x="37" y="44" width="76" height="70" rx="17" fill="#001A60" fill-opacity="0.26"/>
+  <rect x="39" y="40" width="74" height="70" rx="16.5" fill="#FFFFFF"/>
+  <g fill="none" stroke="#0052E8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M50 60H71M60.5 51.5V60M66.5 60.5L50.5 90M53.5 67.5L69.5 90" stroke-width="5.8"/>
+    <path d="M76.5 92L88.5 54L100.5 92" stroke-width="6"/>
+    <path d="M80.5 80.5H96.5" stroke-width="5.4"/>
+  </g>
+</svg>

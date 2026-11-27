@@ -1,0 +1,353 @@
+/*
+ * 轻译 — 页面内译文样式
+ * 通过 chrome.scripting.insertCSS (origin: USER) 注入，页面 CSS 无法轻易覆盖。
+ * 作用域统一挂在 html[data-qy-page] 下，未翻译时零影响。
+ */
+
+html[data-qy-page] {
+  --qy-accent: #0054ff;
+  --qy-accent-soft: rgba(0, 84, 255, 0.42);
+  --qy-accent-wash: rgba(0, 84, 255, 0.06);
+  --qy-error: #b4271c;
+  --qy-error-wash: rgba(180, 39, 28, 0.07);
+  --qy-highlight: rgba(255, 214, 10, 0.26);
+  --qy-skeleton: rgba(10, 10, 10, 0.09);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-qy-page] {
+    --qy-accent: #5b90ff;
+    --qy-accent-soft: rgba(91, 144, 255, 0.5);
+    --qy-accent-wash: rgba(91, 144, 255, 0.1);
+    --qy-error: #ff6b5e;
+    --qy-error-wash: rgba(255, 107, 94, 0.12);
+    --qy-highlight: rgba(255, 214, 10, 0.18);
+    --qy-skeleton: rgba(255, 255, 255, 0.14);
+  }
+}
+
+/* ============================== 译文节点 ============================== */
+
+html[data-qy-page] .qy-tr {
+  display: block !important;
+  margin: 0.26em 0 0 !important;
+  padding: 0 !important;
+  /* USER 普通声明低于页面 AUTHOR reset；装饰属性须与主题一起使用 important。 */
+  border: 0 !important;
+  background: none !important;
+  text-decoration: none !important;
+  font-family: inherit !important;
+  font-size: 1em !important;
+  font-weight: inherit;
+  font-style: inherit;
+  line-height: 1.62 !important;
+  text-align: inherit !important;
+  text-indent: 0 !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+  white-space: pre-wrap !important;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+  opacity: 0.92;
+  animation: qy-tr-in 0.3s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+html[data-qy-page] h1 > .qy-tr,
+html[data-qy-page] h2 > .qy-tr,
+html[data-qy-page] h3 > .qy-tr {
+  font-size: 0.78em !important;
+  margin-top: 0.34em !important;
+  opacity: 0.8;
+}
+
+/* 界面短标签（导航项、按钮组、文件列表行）用行内译文，保持紧凑行高 */
+html[data-qy-page] .qy-tr.is-inline {
+  display: inline !important;
+  margin: 0 0 0 0.4em !important;
+  padding: 0 !important;
+  line-height: inherit !important;
+  opacity: 0.88;
+  vertical-align: baseline;
+}
+
+html[data-qy-page] .qy-tr.is-inline.is-loading {
+  display: none !important;
+}
+
+html[data-qy-page] .qy-tr.is-inline.is-error {
+  display: inline-flex !important;
+}
+
+html[data-qy-page][data-qy-theme="dashed"] .qy-tr.is-inline,
+html[data-qy-page][data-qy-theme="highlight"] .qy-tr.is-inline {
+  padding: 0 0.2em !important;
+}
+
+html[data-qy-page][data-qy-theme="blockquote"] .qy-tr.is-inline {
+  padding: 0 0.2em 0 0.5em !important;
+}
+
+html[data-qy-page] .qy-tr a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@keyframes qy-tr-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 0.92;
+    transform: none;
+  }
+}
+
+/* ============================== 主题 ============================== */
+
+/* 下划线：默认。最轻量，只在文字下方画一条细线 */
+html[data-qy-page][data-qy-theme="underline"] .qy-tr {
+  text-decoration-line: underline !important;
+  text-decoration-style: solid !important;
+  text-decoration-color: var(--qy-accent-soft) !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 4px !important;
+}
+
+html[data-qy-page][data-qy-theme="underline"] h1 > .qy-tr,
+html[data-qy-page][data-qy-theme="underline"] h2 > .qy-tr,
+html[data-qy-page][data-qy-theme="underline"] h3 > .qy-tr {
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 5px !important;
+}
+
+/* 虚线框 */
+html[data-qy-page][data-qy-theme="dashed"] .qy-tr {
+  border: 1px dashed var(--qy-accent-soft) !important;
+  border-radius: 4px;
+  padding: 0.12em 0.4em !important;
+  opacity: 0.96;
+}
+
+/* 高亮 */
+html[data-qy-page][data-qy-theme="highlight"] .qy-tr {
+  background: var(--qy-highlight) !important;
+  border-radius: 3px;
+  padding: 0.06em 0.24em !important;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  opacity: 1;
+}
+
+/* 模糊原文，悬停显示 */
+html[data-qy-page][data-qy-theme="blur"] .qy-src {
+  filter: blur(3.4px);
+  transition: filter 0.22s ease;
+}
+html[data-qy-page][data-qy-theme="blur"] .qy-src:hover {
+  filter: blur(0);
+}
+html[data-qy-page][data-qy-theme="blur"] .qy-tr {
+  opacity: 1;
+}
+
+/* 引用 */
+html[data-qy-page][data-qy-theme="blockquote"] .qy-tr {
+  border-left: 3px solid var(--qy-accent) !important;
+  padding: 0.1em 0 0.1em 0.7em !important;
+  background: var(--qy-accent-wash) !important;
+  border-radius: 0 3px 3px 0;
+  opacity: 0.94;
+}
+
+/* 朴素 */
+html[data-qy-page][data-qy-theme="plain"] .qy-tr {
+  opacity: 0.78;
+}
+
+/* ============================== 仅译文模式 ============================== */
+
+html[data-qy-page="only"] .qy-src {
+  display: none !important;
+}
+
+html[data-qy-page="only"] .qy-tr {
+  margin-top: 0 !important;
+}
+
+/* 仅译文模式下原文已被隐藏，装饰性主题只会让页面更吵：统一收敛为纯文本 */
+html[data-qy-page="only"][data-qy-theme] .qy-tr,
+html[data-qy-page="only"][data-qy-theme] .qy-tr.is-inline,
+html[data-qy-page="only"][data-qy-theme] .qy-tr.is-error {
+  border: 0 !important;
+  border-left: 0 !important;
+  background: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  text-decoration: none !important;
+  opacity: 1;
+}
+
+html[data-qy-page="only"][data-qy-theme="underline"] .qy-tr {
+  text-decoration-color: transparent;
+}
+
+/* ============================== 加载骨架 ============================== */
+
+html[data-qy-page] .qy-tr.is-loading {
+  display: block !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+}
+
+html[data-qy-page] .qy-tr__bar {
+  display: block !important;
+  height: 0.72em;
+  min-height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(
+    100deg,
+    var(--qy-skeleton) 0%,
+    color-mix(in srgb, var(--qy-skeleton) 160%, transparent) 42%,
+    var(--qy-skeleton) 78%
+  );
+  background-size: 220% 100%;
+  animation: qy-bar-shimmer 1.25s linear infinite;
+}
+
+@keyframes qy-bar-shimmer {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -130% 0;
+  }
+}
+
+/* ============================== 错误态 ============================== */
+
+html[data-qy-page] .qy-tr.is-error {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em;
+  margin-top: 0.3em !important;
+  padding: 0.36em 0.6em !important;
+  border: 1px dashed rgba(180, 39, 28, 0.45) !important;
+  border-radius: 5px;
+  background: var(--qy-error-wash) !important;
+  font-size: 0.86em !important;
+  opacity: 1;
+}
+
+html[data-qy-page] .qy-tr__error-label {
+  font-weight: 600;
+  color: var(--qy-error);
+}
+
+html[data-qy-page] .qy-tr__error-message {
+  color: var(--qy-error);
+  opacity: 0.78;
+  overflow-wrap: anywhere;
+}
+
+html[data-qy-page] .qy-tr__error-code {
+  flex: none;
+  padding: 0 0.4em;
+  border: 1px solid rgba(180, 39, 28, 0.35);
+  border-radius: 4px;
+  background: rgba(180, 39, 28, 0.08);
+  color: var(--qy-error);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82em;
+  white-space: nowrap;
+}
+
+html[data-qy-page] .qy-tr__error-toggle {
+  cursor: pointer;
+  color: var(--qy-error);
+  opacity: 0.8;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  user-select: none;
+}
+
+html[data-qy-page] .qy-tr__error-toggle:hover {
+  opacity: 1;
+}
+
+html[data-qy-page] .qy-tr__error-panel {
+  display: flex;
+  flex: 1 0 100%;
+  flex-direction: column;
+  gap: 0.3em;
+  width: 100%;
+  max-height: 11em;
+  margin-top: 0.35em;
+  padding: 0.45em 0.55em;
+  overflow: auto;
+  border-radius: 4px;
+  background: rgba(180, 39, 28, 0.07);
+  color: var(--qy-error);
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+
+html[data-qy-page] .qy-tr__error-panel[hidden] {
+  display: none !important;
+}
+
+html[data-qy-page] .qy-tr__error-row {
+  display: flex;
+  gap: 0.6em;
+  align-items: flex-start;
+}
+
+html[data-qy-page] .qy-tr__error-key {
+  flex: none;
+  min-width: 5em;
+  opacity: 0.7;
+}
+
+html[data-qy-page] .qy-tr__error-val {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+html[data-qy-page] .qy-tr__retry {
+  cursor: pointer;
+  color: var(--qy-error);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  user-select: none;
+}
+
+html[data-qy-page] .qy-tr__retry:hover {
+  opacity: 0.8;
+}
+
+/* ============================== 减少动效 ============================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-qy-page] .qy-tr,
+  html[data-qy-page] .qy-tr__bar,
+  html[data-qy-page] .qy-src {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 站点强制暗色但系统为亮色时，通过媒体查询兜底已经处理；若站点自身用 dark 类，
+   译文沿用文字颜色（opacity 区分），不会出现黑底黑字。 */

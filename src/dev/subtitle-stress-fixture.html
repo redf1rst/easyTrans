@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>轻译 · 真实 TextTrack 字幕回归</title>
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 24px; background: #fafaf9; color: #18181b; font: 15px/1.5 system-ui, sans-serif; }
+      h1 { margin: 0 0 6px; font-size: 23px; }
+      p { margin: 0 0 16px; color: #52525b; }
+      .stage { position: relative; width: 720px; max-width: 100%; background: #101014; border-radius: 12px; }
+      video { display: block; width: 100%; height: 405px; background: #101014; border-radius: inherit; }
+      .native-caption { position: absolute; left: 12px; bottom: 52px; padding: 3px 8px; background: #202024; color: white; }
+      #secondary-stage { width: 280px; margin-top: 18px; }
+      #secondary-stage video { height: 158px; }
+      #secondary-stage .native-caption { bottom: 52px; font-size: 12px; }
+      .fixture-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+      button { padding: 5px 10px; }
+      output { display: block; margin-top: 10px; }
+    </style>
+    <script>
+      // Install before fixture creation, so errors during initial setup are observable too.
+      window.__subtitleFixtureErrors = [];
+      window.addEventListener('error', (event) => {
+        window.__subtitleFixtureErrors.push(String(event.error?.stack || event.message || 'window.error'));
+      });
+      window.addEventListener('unhandledrejection', (event) => {
+        window.__subtitleFixtureErrors.push(String(event.reason?.stack || event.reason || 'unhandledrejection'));
+      });
+    </script>
+  </head>
+  <body>
+    <h1>真实 TextTrack 字幕回归</h1>
+    <p>1205 条字幕每 4 秒出现一次，持续 2 秒。视频使用本地可控时钟，保留浏览器原生 controls、TextTrack 和 VTTCue。</p>
+    <div id="main-stage" class="stage">
+      <video id="stress-video" controls muted playsinline preload="none" aria-label="Primary subtitle video"></video>
+      <!-- This selector exercises native-caption CSS without selecting the YouTube adapter. -->
+      <div class="caption-window native-caption"><span id="main-native" class="ytp-caption-segment">Primary native captions</span></div>
+    </div>
+    <div id="secondary-stage" class="stage" aria-label="Independent player">
+      <video id="secondary-video" controls muted playsinline preload="none" aria-label="Independent subtitle video"></video>
+      <div class="caption-window native-caption"><span id="secondary-native" class="ytp-caption-segment">Independent native captions</span></div>
+    </div>
+    <div class="fixture-controls">
+      <button type="button" id="seek-first">First cue</button>
+      <button type="button" id="seek-thousand">Cue 1000</button>
+      <button type="button" id="seek-gap">Exact cue-end gap</button>
+      <button type="button" id="select-english">English track</button>
+      <button type="button" id="select-french">French track</button>
+      <button type="button" id="append-cue">Add cue and seek</button>
+      <button type="button" id="replace-video">Replace video</button>
+    </div>
+    <output id="fixture-state" aria-live="polite"></output>
+    <script>
+      (() => {
+        const cueCount = 1205;
+        const cueSpacing = 4;
+        const cueDuration = 2;
+        const removedVideos = [];
+        const removedStages = [];
+        let generation = 0;
+        let primary;
+        let tracks;
+
+        function installClock(video, time = 0.5) {
+          video.dataset.fixtureTime = String(time);
+          Object.defineProperty(video, 'currentTime', {
+            configurable: true,
+            get() { return Number(this.dataset.fixtureTime) || 0; },
+            set(value) {
+              const next = Number(value);
+              if (!Number.isFinite(next) || next < 0) throw new RangeError('Invalid fixture time');
+              this.dataset.fixtureTime = String(next);
+              for (const type of ['seeking', 'timeupdate', 'seeked']) this.dispatchEvent(new Event(type));
+            },
+          });
+        }
+
+        function textFor(number, language = 'en', version = generation) {
+          const serial = String(number).padStart(4, '0');
+          return language === 'fr'
+            ? `Sous-titre français ${serial}, vidéo ${version}.`
+            : `English stress caption ${serial}, video ${version}.`;
+        }
+
+        function cueInfo(number, language = selectedLanguage()) {
+          if (!Number.isInteger(number) || number < 1 || number > cueCount) throw new RangeError('Invalid cue number');
+          const start = (number - 1) * cueSpacing;
+          return { number, start, end: start + cueDuration, text: textFor(number, language), language };
+        }
+
+        function createTracks(video) {
+          const result = {};
+          for (const [language, label] of [['en', 'English'], ['fr', 'Français']]) {
+            const track = video.addTextTrack('subtitles', label, language);
+            // Native tracks stay readable; the extension must preserve the selected showing mode.
+            track.mode = 'hidden';
+            for (let number = 1; number <= cueCount; number++) {
+              const cue = cueInfo(number, language);
+              track.addCue(new VTTCue(cue.start, cue.end, cue.text));
+            }
+            result[language] = track;
+          }
+          result.en.mode = 'showing';
+          return result;
+        }
+
+        function selectedLanguage() {
+          return Object.keys(tracks || {}).find((language) => tracks[language].mode === 'showing') || 'en';
+        }
+
+        function describe() {
+          return {
+            generation,
+            cueCount,
+            cueSpacing,
+            cueDuration,
+            time: primary.currentTime,
+            language: selectedLanguage(),
+            tracks: Object.fromEntries(Object.entries(tracks).map(([language, track]) => [language, {
+              language: track.language, mode: track.mode, cues: track.cues.length,
+            }])),
+            controls: primary.controls,
+            realVideo: primary instanceof HTMLVideoElement,
+            realTrack: tracks.en instanceof TextTrack,
+            realCue: tracks.en.cues[0] instanceof VTTCue,
+          };
+        }
+
+        function updateOutput() {
+          document.getElementById('fixture-state').textContent = JSON.stringify(describe());
+        }
+
+        function seek(time) {
+          primary.currentTime = time;
+          updateOutput();
+          return describe();
+        }
+
+        function seekCue(number, offset = 0.5) {
+          const cue = cueInfo(number);
+          seek(cue.start + offset);
+          return cue;
+        }
+
+        function selectTrack(language) {
+          if (!tracks[language]) throw new Error(`Unknown fixture track: ${language}`);
+          for (const [key, track] of Object.entries(tracks)) track.mode = key === language ? 'showing' : 'hidden';
+          primary.textTracks.dispatchEvent(new Event('change'));
+          primary.dispatchEvent(new Event('timeupdate'));
+          updateOutput();
+          return describe();
+        }
+
+        function appendCue(language = selectedLanguage()) {
+          const track = tracks[language];
+          if (!track) throw new Error(`Unknown fixture track: ${language}`);
+          const last = track.cues[track.cues.length - 1];
+          const start = Math.max(cueCount * cueSpacing, last?.endTime || 0) + cueSpacing;
+          const text = language === 'fr'
+            ? `Nouveau sous-titre français ajouté, vidéo ${generation}, début ${start}.`
+            : `Incremental English caption added to video ${generation} at ${start}.`;
+          const cue = new VTTCue(start, start + cueDuration, text);
+          track.addCue(cue);
+          // addCue has no mandated TextTrackList change event: let normal cue polling detect it.
+          updateOutput();
+          return { start, end: cue.endTime, text, language, count: track.cues.length };
+        }
+
+        function replaceVideo() {
+          const oldVideo = primary;
+          const oldStage = document.getElementById('main-stage');
+          const nextStage = document.createElement('div');
+          nextStage.id = 'main-stage';
+          nextStage.className = 'stage';
+          const nextVideo = document.createElement('video');
+          nextVideo.id = 'stress-video';
+          nextVideo.controls = true;
+          nextVideo.muted = true;
+          nextVideo.playsInline = true;
+          nextVideo.preload = 'none';
+          nextVideo.setAttribute('aria-label', 'Replacement subtitle video');
+          generation++;
+          installClock(nextVideo);
+          primary = nextVideo;
+          tracks = createTracks(nextVideo);
+          const native = oldStage.querySelector('.native-caption').cloneNode(true);
+          nextStage.append(nextVideo, native);
+          // The source URL is unchanged (empty) on purpose: node identity must trigger reattachment.
+          oldStage.replaceWith(nextStage);
+          removedVideos.push(oldVideo);
+          removedStages.push(oldStage);
+          nextVideo.dispatchEvent(new Event('loadedmetadata'));
+          updateOutput();
+          return describe();
+        }
+
+        primary = document.getElementById('stress-video');
+        installClock(primary);
+        tracks = createTracks(primary);
+        const secondary = document.getElementById('secondary-video');
+        installClock(secondary);
+        const secondaryTrack = secondary.addTextTrack('subtitles', 'Independent English', 'en');
+        secondaryTrack.addCue(new VTTCue(0, 10000, 'Independent native caption must remain available.'));
+        secondaryTrack.mode = 'showing';
+
+        window.subtitleStress = {
+          ready: true, cueCount, cueSpacing, cueDuration, cueInfo, textFor, describe,
+          seek, seekCue, selectTrack, appendCue, replaceVideo,
+          get video() { return primary; },
+          get tracks() { return tracks; },
+          get generation() { return generation; },
+          get removedVideos() { return removedVideos; },
+          get removedStages() { return removedStages; },
+        };
+        document.getElementById('seek-first').onclick = () => seekCue(1);
+        document.getElementById('seek-thousand').onclick = () => seekCue(1000);
+        document.getElementById('seek-gap').onclick = () => seek(cueInfo(1000).end);
+        document.getElementById('select-english').onclick = () => selectTrack('en');
+        document.getElementById('select-french').onclick = () => selectTrack('fr');
+        document.getElementById('append-cue').onclick = () => { const cue = appendCue(); seek(cue.start + 0.5); };
+        document.getElementById('replace-video').onclick = replaceVideo;
+        updateOutput();
+      })();
+    </script>
+  <script type="module">
+    // Import the public subtitle module in the real page world. The browser test
+    // drives this object only through its returned public API and DOM behavior.
+    const { initSubtitleTranslation } = await import('../content/subtitle.js');
+    const listenerRecords = new WeakMap();
+    const originalAddEventListener = EventTarget.prototype.addEventListener;
+    const originalRemoveEventListener = EventTarget.prototype.removeEventListener;
+
+    function recordFor(target) {
+      let record = listenerRecords.get(target);
+      if (!record) {
+        record = new Map();
+        listenerRecords.set(target, record);
+      }
+      return record;
+    }
+
+    EventTarget.prototype.addEventListener = function patchedAdd(type, listener, options) {
+      if (this instanceof HTMLVideoElement || this instanceof TextTrackList) {
+        const record = recordFor(this);
+        const listeners = record.get(type) || new Set();
+        listeners.add(listener);
+        record.set(type, listeners);
+      }
+      return originalAddEventListener.call(this, type, listener, options);
+    };
+    EventTarget.prototype.removeEventListener = function patchedRemove(type, listener, options) {
+      if (this instanceof HTMLVideoElement || this instanceof TextTrackList) {
+        const record = recordFor(this);
+        const listeners = record.get(type);
+        listeners?.delete(listener);
+        if (listeners && listeners.size === 0) record.delete(type);
+      }
+      return originalRemoveEventListener.call(this, type, listener, options);
+    };
+
+    const config = {
+      settings: {
+        enabled: true,
+        targetLang: 'zh-CN',
+        sourceLang: 'auto',
+        providerId: 'fixture',
+        modelId: 'fixture',
+        subtitle: {
+          enabled: true,
+          bilingual: true,
+          fontSize: 20,
+          opacity: 0.92,
+          position: 'bottom',
+          sites: {},
+        },
+      },
+      providers: [],
+      prompt: '',
+      glossary: [],
+    };
+    let callId = 0;
+    let translateMode = 'immediate';
+    const calls = [];
+
+    function translatedText(text, options = {}) {
+      return `[${options.targetLang || 'unknown'}|${options.sourceLang || 'auto'}] ${text}`;
+    }
+
+    function translateTexts(texts, options = {}) {
+      const call = {
+        id: ++callId,
+        texts: [...texts],
+        options: { ...options },
+        status: 'pending',
+        resolve: null,
+      };
+      calls.push(call);
+      if (translateMode !== 'deferred') {
+        call.status = 'resolved';
+        return Promise.resolve(texts.map((text) => translatedText(text, options)));
+      }
+      return new Promise((resolve) => {
+        call.resolve = (values = texts.map((text) => translatedText(text, options))) => {
+          if (call.status !== 'pending') return;
+          call.status = 'resolved';
+          resolve(values);
+        };
+      });
+    }
+
+    function createSubtitleTranslator() {
+      return initSubtitleTranslation({
+        getConfig: () => config,
+        getContext: () => ({ title: document.title, url: location.href }),
+        translateTexts,
+        fetchText: async () => '',
+        isTopFrame: true,
+        updateSettings: (patch) => {
+          config.settings.subtitle = { ...config.settings.subtitle, ...patch };
+        },
+      });
+    }
+
+    const api = createSubtitleTranslator();
+    const listenerSnapshot = (target) => {
+      const record = listenerRecords.get(target) || new Map();
+      const events = Object.fromEntries([...record].map(([type, listeners]) => [type, listeners.size]));
+      return { total: Object.values(events).reduce((sum, count) => sum + count, 0), events };
+    };
+
+    window.subtitleStressHarness = {
+      api,
+      config,
+      calls,
+      setTranslateMode(mode) {
+        translateMode = mode === 'deferred' ? 'deferred' : 'immediate';
+      },
+      resolveCall(id, values) {
+        calls.find((call) => call.id === Number(id))?.resolve?.(values);
+      },
+      resolvePending() {
+        for (const call of calls.filter((item) => item.status === 'pending')) call.resolve?.();
+      },
+      setLanguages({ sourceLang, targetLang } = {}) {
+        if (sourceLang !== undefined) config.settings.sourceLang = sourceLang;
+        if (targetLang !== undefined) config.settings.targetLang = targetLang;
+        api.refresh(config);
+      },
+      listenerSnapshot,
+      errors: window.__subtitleFixtureErrors,
+    };
+  </script>
+  </body>
+</html>

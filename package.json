@@ -1,0 +1,12 @@
+{
+  "name": "easytrans",
+  "private": true,
+  "version": "1.7.1",
+  "description": "轻译 (easyTrans) — 轻量沉浸式翻译浏览器扩展（零构建）",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/run-all.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "build": "python scripts/build.py"
+  }
+}

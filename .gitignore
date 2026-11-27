@@ -1,0 +1,17 @@
+# 构建产物与测试输出
+*.zip
+_qa/
+dist/
+
+# 运行环境与系统文件
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 编辑器
+.vscode/
+.idea/
+*.swp

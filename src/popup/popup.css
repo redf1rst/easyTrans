@@ -1,0 +1,1022 @@
+/*!
+ * 轻译 — 弹窗样式（400 × 596）
+ * 只组合 tokens.css / ui-kit.css 的变量与基础类，页面内不新增颜色常量。
+ */
+
+html {
+  background: var(--bg-deep);
+}
+
+body {
+  width: 100%;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.qy-pop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  height: 596px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* ============================== 顶部品牌栏 ============================== */
+
+.qy-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  height: 48px;
+  padding: 0 10px 0 13px;
+  border-bottom: 1px solid var(--line-soft);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+}
+
+.qy-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.qy-brand__logo {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px #0054ff2e;
+}
+
+.qy-brand__name {
+  font-size: 14.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.qy-brand__ver {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--emboss);
+  color: var(--fa);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ============================== 内容区 ============================== */
+
+.qy-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px 12px 9px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* 内容入场：--i 控制 stagger */
+.qy-body > .qy-rise {
+  animation-duration: var(--dur-4);
+}
+
+/* ============================== 站点卡 ============================== */
+
+.qy-site {
+  flex: none;
+  overflow: hidden;
+}
+
+.qy-site__main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 6px;
+}
+
+.qy-site__tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--pri-line);
+  border-radius: 10px;
+  background: var(--pri-soft);
+  color: var(--pri);
+}
+
+.qy-site__tile .qy-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.qy-site__meta {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.qy-site__host {
+  overflow: hidden;
+  color: var(--tx);
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.qy-site__sub {
+  overflow: hidden;
+  color: var(--mu);
+  font-size: 11.5px;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.qy-site__badge {
+  flex: none;
+}
+
+.qy-site__auto {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 6px 12px 7px;
+  border-top: 1px solid var(--line-soft);
+  cursor: pointer;
+  transition: background var(--dur-2) var(--ease);
+}
+
+.qy-site__auto:hover {
+  background: var(--surface-2);
+}
+
+.qy-site__auto-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--tx-soft);
+  font-size: 12px;
+}
+
+.qy-site__auto-state {
+  flex: none;
+  color: var(--fa);
+  font-size: 11px;
+}
+
+.qy-site__auto.is-static {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* ============================== 主按钮 ============================== */
+
+.qy-action {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qy-main {
+  --btn-h: 54px;
+  width: 100%;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-btn-lg);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  overflow: hidden;
+}
+
+.qy-main:hover {
+  transform: translateY(-1px);
+}
+
+.qy-main__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+}
+
+.qy-main__icon .qy-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.qy-main__label {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qy-main__pct {
+  position: relative;
+  z-index: 1;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+.qy-main[hidden],
+.qy-ring[hidden],
+.qy-main__icon[hidden],
+.qy-main__pct[hidden],
+.qy-main__bar[hidden],
+.qy-langopt[hidden],
+.qy-langopt__en[hidden] {
+  display: none;
+}
+
+.qy-main:disabled {
+  pointer-events: none;
+}
+
+.qy-btn--primary.qy-main:disabled {
+  opacity: 0.55;
+}
+
+/* 进度条：贴在按钮内底部，两端留出圆角空间 */
+.qy-main__bar {
+  position: absolute;
+  right: 14px;
+  bottom: 3px;
+  left: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: #ffffff26;
+}
+
+.qy-main__bar > i {
+  display: block;
+  width: var(--p, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: #fff;
+  transition: width var(--dur-3) var(--ease);
+}
+
+.qy-main.is-restore {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--tx);
+  box-shadow: var(--emboss);
+}
+
+.qy-main.is-restore:hover {
+  background: var(--surface-2);
+  box-shadow: var(--emboss), var(--sh-1);
+}
+
+
+/* 进度环 */
+.qy-ring {
+  display: inline-flex;
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+.qy-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.qy-ring__track {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-opacity: 0.32;
+}
+
+.qy-ring__bar {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-dasharray: 81.68;
+  stroke-dashoffset: 81.68;
+  transition: stroke-dashoffset var(--dur-3) var(--ease);
+}
+
+.qy-ring.is-indeterminate svg {
+  animation: qy-spin 900ms linear infinite;
+}
+
+.qy-ring.is-indeterminate .qy-ring__bar {
+  stroke-dashoffset: 61;
+}
+
+.qy-main__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 0 3px;
+  color: var(--mu);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.qy-main__meta-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.qy-main__meta .qy-foot__key {
+  flex: none;
+  gap: 2px;
+}
+
+/* ============================== 语言对 ============================== */
+
+.qy-lang {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: 2px;
+  padding: 3px;
+}
+
+.qy-lang__cell {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 9px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--r-row);
+  background: transparent;
+  text-align: left;
+  transition: background var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease);
+}
+
+.qy-lang__cell:hover {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+
+.qy-lang__cell:active {
+  transform: scale(0.995);
+}
+
+.qy-lang__lab {
+  color: var(--fa);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+}
+
+.qy-lang__val {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  color: var(--tx);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.qy-lang__val > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.qy-lang__val .qy-icon {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  color: var(--fa);
+}
+
+.qy-lang__arrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  color: var(--fa);
+}
+
+.qy-lang__arrow .qy-icon {
+  width: 13px;
+  height: 13px;
+}
+
+/* 语言搜索弹层（fixed 挂到 body，避免被内容区裁切） */
+.qy-langpop {
+  position: fixed;
+  z-index: var(--z-popover);
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-menu);
+  background: var(--surface);
+  box-shadow: var(--sh-pop);
+  animation: qy-pop var(--dur-2) var(--ease-spring) both;
+}
+
+.qy-langpop .qy-search .qy-input {
+  height: 32px;
+  min-height: 32px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  font-size: 12.5px;
+}
+
+.qy-langpop__list {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  margin-top: 5px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.qy-langopt {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--r-row);
+  background: transparent;
+  color: var(--tx);
+  font-size: 13px;
+  text-align: left;
+  transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+
+.qy-langopt:hover,
+.qy-langopt:focus-visible {
+  background: var(--surface-2);
+}
+
+.qy-langopt.is-active {
+  background: var(--pri-soft);
+  color: var(--pri);
+}
+
+.qy-langopt__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.qy-langopt__en {
+  flex: none;
+  overflow: hidden;
+  max-width: 46%;
+  color: var(--fa);
+  font-size: 10.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.qy-langopt.is-active .qy-langopt__en {
+  color: var(--pri);
+  opacity: 0.65;
+}
+
+.qy-langpop__empty {
+  padding: 14px 10px;
+  color: var(--fa);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ============================== 引擎行 ============================== */
+
+.qy-engine {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--sh-1), var(--emboss);
+  color: var(--tx);
+  text-align: left;
+  transition: transform var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease),
+    background var(--dur-2) var(--ease);
+}
+
+.qy-engine:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--sh-2), var(--emboss);
+  transform: translateY(-1px);
+}
+
+.qy-engine__tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--tx-soft);
+}
+
+.qy-engine__tile .qy-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.qy-engine__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.qy-engine__title {
+  overflow: hidden;
+  color: var(--tx);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.qy-engine__sub {
+  overflow: hidden;
+  color: var(--mu);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.qy-engine__chev {
+  display: flex;
+  flex: none;
+  color: var(--fa);
+}
+
+.qy-engine__chev .qy-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.qy-engine.is-unconfigured {
+  border-color: var(--pri-line);
+  background: var(--pri-soft);
+}
+
+.qy-engine.is-unconfigured .qy-engine__tile {
+  border-color: var(--pri-line);
+  background: var(--surface);
+  color: var(--pri);
+}
+
+.qy-engine.is-unconfigured .qy-engine__title {
+  color: var(--pri);
+}
+
+.qy-engine.is-unconfigured .qy-engine__sub {
+  color: var(--pri);
+  font-family: var(--sans);
+  opacity: 0.7;
+}
+
+/* 引擎下拉：复用 qy-menu 外观，但用 fixed 定位贴住触发行 */
+.qy-menu--pop {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  /* 面板本身不滚动，滚动交给内部列表，顶栏才能固定 */
+  overflow: hidden;
+  padding: 0;
+}
+
+/* 固定在顶部的入口（管理供应商与模型） */
+.qy-menu__pinned {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  flex: 0 0 auto;
+  padding: 5px 5px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.qy-menu__pinned .qy-menu__item {
+  font-weight: 600;
+}
+
+/* 可滚动列表 */
+.qy-menu__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 5px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* flex 子项不压缩，超出部分交给列表滚动 */
+.qy-menu__list > * {
+  flex: 0 0 auto;
+}
+
+/* ============================== 显示模式 / 主题 ============================== */
+
+.qy-prefs {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 1px;
+}
+
+.qy-prefs__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.qy-prefs__title {
+  color: var(--tx-soft);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.qy-prefs__seg {
+  flex: none;
+}
+
+.qy-prefs__seg .qy-seg__item {
+  height: 24px;
+  min-width: 52px;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+/* 划词触发方式：与开关行文字左对齐（行内边距 11 + 图标块 26 + 间距 9 = 46），
+   右侧与开关右边缘对齐；关闭划词时整体置灰 */
+.qy-trigger {
+  padding: 5px 11px 6px 46px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.qy-trigger + .qy-toggle-row--compact {
+  border-top: 1px solid var(--line-soft);
+}
+
+.qy-trigger .qy-prefs__title {
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.qy-trigger.is-off {
+  opacity: 0.45;
+}
+
+.qy-trigger.is-off .qy-seg__item {
+  pointer-events: none;
+}
+
+.qy-themes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qy-themes__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.qy-themes__hint {
+  overflow: hidden;
+  color: var(--fa);
+  font-size: 10.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.qy-themes__scroll {
+  display: flex;
+  gap: 5px;
+  padding: 1px 0 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.qy-themes__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.qy-themes__scroll .qy-chip {
+  flex: none;
+  height: 25px;
+  padding: 0 9px;
+  font-size: 11.5px;
+}
+
+/* ============================== 开关区 ============================== */
+
+.qy-switches {
+  flex: none;
+  overflow: hidden;
+}
+
+.qy-toggle-row--compact {
+  gap: 9px;
+  padding: 6px 11px;
+  border-radius: 0;
+}
+
+.qy-toggle-row--compact + .qy-toggle-row--compact {
+  border-top: 1px solid var(--line-soft);
+}
+
+.qy-toggle-row__tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--tx-soft);
+}
+
+.qy-toggle-row__tile .qy-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.qy-toggle-row__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--tx);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.qy-toggle-row__state {
+  flex: none;
+  color: var(--fa);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.qy-toggle-row__kbd {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  opacity: 0.85;
+}
+
+.qy-toggle-row.is-off .qy-toggle-row__tile {
+  color: var(--fa);
+}
+
+.qy-toggle-row.is-muted {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.qy-toggle-row.is-muted:hover {
+  background: transparent;
+}
+
+/* ============================== 底部 ============================== */
+
+.qy-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 7px 10px 8px 13px;
+  border-top: 1px solid var(--line-soft);
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+}
+
+.qy-foot__keys {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--mu);
+  font-size: 10px;
+}
+
+.qy-foot__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.qy-kbd--mini {
+  min-width: 15px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.qy-foot__settings {
+  flex: none;
+  height: 26px;
+  padding: 0 8px 0 10px;
+  color: var(--mu);
+  font-size: 11.5px;
+}
+
+.qy-foot__settings:hover {
+  color: var(--tx);
+}
+
+/* ============================== 骨架 ============================== */
+
+.qy-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.qy-skel__site {
+  overflow: hidden;
+}
+
+.qy-skel__site-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 6px;
+}
+
+.qy-skel__tile {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 10px;
+}
+
+.qy-skel__tile--sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+
+.qy-skel__lines {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.qy-skel__pill {
+  width: 46px;
+  height: 18px;
+  flex: none;
+  border-radius: var(--r-pill);
+}
+
+.qy-skel__site-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.qy-skel__switch {
+  width: 32px;
+  height: 20px;
+  flex: none;
+  border-radius: var(--r-pill);
+}
+
+.qy-skel__main {
+  width: 100%;
+  height: 54px;
+  border-radius: var(--r-btn-lg);
+}
+
+.qy-skel__lang {
+  display: flex;
+  gap: 8px;
+  padding: 9px 12px;
+}
+
+.qy-skel__lang-cell {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.qy-skel__row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 11px;
+}
+
+.qy-skel__prefs {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.qy-skel__switchrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+}
+
+.qy-skel__switchrow + .qy-skel__switchrow {
+  border-top: 1px solid var(--line-soft);
+}
+
+/* 读取失败时的提示 */
+.qy-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  align-items: flex-start;
+  padding: var(--sp-4);
+  border: 1px solid var(--er-line);
+  border-radius: var(--r-card);
+  background: var(--er-soft);
+}
+
+.qy-error__title {
+  color: var(--er);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.qy-error__desc {
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.6;
+}

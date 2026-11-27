@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>轻译 · 划词翻译预览</title>
+    <script src="./mock-bridge.js"></script>
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <style>
+      body {
+        background: var(--bg);
+        color: var(--tx);
+      }
+      .page {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 40px 28px 120px;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 0 26px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 30px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-weight: 650;
+        letter-spacing: 0.01em;
+      }
+      .brand-mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+        background: var(--pri);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .tag {
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--mu);
+        font-size: 11px;
+      }
+      .hint {
+        margin-left: auto;
+        color: var(--fa);
+        font-size: 12px;
+        text-align: right;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        margin-bottom: 14px;
+      }
+      .lead {
+        color: var(--mu);
+        font-size: 16px;
+        line-height: 1.6;
+        margin-bottom: 26px;
+      }
+      article p {
+        font-size: 16px;
+        line-height: 1.75;
+        margin-bottom: 18px;
+      }
+      article p::selection {
+        background: var(--pri-line);
+      }
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 28px 0 6px;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+      }
+      .toolbar button {
+        height: 32px;
+        padding: 0 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 9px;
+        background: var(--surface);
+        box-shadow: var(--emboss);
+        color: var(--tx-soft);
+        font-size: 12.5px;
+        font-weight: 550;
+        cursor: pointer;
+      }
+      .toolbar button:hover {
+        border-color: var(--pri-line);
+        color: var(--pri);
+      }
+      .note {
+        margin-top: 10px;
+        color: var(--fa);
+        font-size: 12px;
+      }
+      #code-sample {
+        margin: 18px 0 10px;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface-2);
+        color: var(--tx-soft);
+        font-family: var(--mono);
+        font-size: 12.5px;
+      }
+      #demo-textarea {
+        width: 100%;
+        padding: 9px 11px;
+        border: 1px solid var(--line-strong);
+        border-radius: 9px;
+        background: var(--surface);
+        color: var(--tx-soft);
+        font-family: var(--sans);
+        font-size: 13px;
+        resize: vertical;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="bar">
+        <span class="brand"><span class="brand-mark">译</span>轻译</span>
+        <span class="tag">划词翻译预览</span>
+        <span class="hint">选中任意段落 → 出现「翻译」胶囊 → 点击查看译文<br />（本页用 mock 供应商返回假译文）</span>
+      </div>
+
+      <h1>Reading the Web Without Borders</h1>
+      <p class="lead">
+        A browser should not force you to choose between your own language and the world's
+        knowledge. This demo shows the selection popover of 轻译.
+      </p>
+
+      <article>
+        <p id="p0">
+          <span id="phrase">Light translation is built for reading, not for studying.</span> It keeps
+          the original page intact, adds a second voice underneath each paragraph, and lets you keep
+          scrolling.
+        </p>
+        <p id="p1">
+          When a single sentence matters more than the whole page, select it. The capsule appears
+          right above the end of your selection, and the translation opens in a small floating
+          panel that never blocks the article behind it.
+        </p>
+        <p id="p2">
+          Reticence about machine translation usually comes from the fear of losing context. A
+          good reading tool gives context back: the source stays where it was, the translation
+          waits politely at the edge, and nothing is written into the page until you ask.
+        </p>
+        <p id="p3">
+          The panel remembers nothing and interrupts nothing. Press Escape, click outside, or
+          select a new sentence; either way it disappears without a trace.
+        </p>
+      </article>
+
+      <div class="toolbar">
+        <button type="button" id="btn-translate">翻译选中文字</button>
+        <button type="button" id="btn-button-mode">胶囊模式演示</button>
+        <button type="button" id="btn-error">错误态演示</button>
+        <button type="button" id="btn-clear">清空选区</button>
+      </div>
+
+      <pre id="code-sample">const greeting = "hello world";</pre>
+      <textarea id="demo-textarea" rows="2">Select me inside a textarea</textarea>
+      <p class="note">
+        预览参数：<code>?mode=panel</code>（默认，直接打开面板）、<code>?mode=button</code>（只出现胶囊）、
+        <code>?mode=click</code>（点击胶囊）、<code>?mode=single</code>（单行选区）、
+        <code>?mode=ignore</code>（代码块内选区应被忽略）、<code>?mode=error</code>（请求失败）、
+        <code>?mode=auto</code>（选中即译）、<code>?mode=dark</code>（暗色面板）、
+        <code>?mode=close</code>（点击外部关闭）、<code>?mode=esc</code>（Esc 关闭）、
+        <code>?mode=race</code>（请求竞态）。
+      </p>
+    </div>
+
+    <pre id="demo-log" hidden></pre>
+
+    <script type="module">
+      import { initSelectionTranslation } from '../content/selection.js';
+
+      const logEl = document.getElementById('demo-log');
+      const log = (line) => {
+        logEl.textContent += `${line}\n`;
+      };
+      window.addEventListener('error', (event) => {
+        log(`ERROR: ${event.message} @ ${event.filename}:${event.lineno}`);
+      });
+      window.addEventListener('unhandledrejection', (event) => {
+        log(`REJECT: ${event.reason?.message || event.reason}`);
+      });
+
+      const params = new URLSearchParams(location.search);
+      const mode = params.get('mode') || 'panel';
+      if (mode === 'dark') document.documentElement.dataset.theme = 'dark';
+
+      /* ------------------------------ mock 依赖 ------------------------------ */
+
+      const config = {
+        settings: {
+          enabled: true,
+          targetLang: 'zh-CN',
+          sourceLang: 'auto',
+          uiTheme: mode === 'dark' ? 'dark' : 'light',
+          motion: true,
+          selection: {
+            enabled: true,
+            trigger: mode === 'auto' ? 'auto' : 'button',
+            targetLang: '',
+            showOriginal: true,
+            maxChars: 5000,
+          },
+        },
+      };
+
+      const DICT = {
+        'Light translation is built for reading, not for studying. It keeps the original page intact, adds a second voice underneath each paragraph, and lets you keep scrolling.':
+          '轻量翻译是为阅读而生，而不是为钻研。它保持原页面完整，在每段下方增加第二种声音，让你可以继续往下滚动。',
+        'When a single sentence matters more than the whole page, select it. The capsule appears right above the end of your selection, and the translation opens in a small floating panel that never blocks the article behind it.':
+          '当某一句话比整页更重要时，选中它。小胶囊会出现在选区末端的正上方，译文在一个不会遮挡文章的小浮层里展开。',
+        'Reticence about machine translation usually comes from the fear of losing context. A good reading tool gives context back: the source stays where it was, the translation waits politely at the edge, and nothing is written into the page until you ask.':
+          '对机器翻译的迟疑，往往来自害怕丢失语境。好的阅读工具会把语境还给你：原文留在原处，译文安静地等在边缘，你不发话，页面上什么都不会多出来。',
+        'The panel remembers nothing and interrupts nothing. Press Escape, click outside, or select a new sentence; either way it disappears without a trace.':
+          '这个面板什么都不记，也什么都不打断。按 Esc、点击外部，或者重新选一句话，它都会悄无声息地消失。',
+      };
+
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const delay = params.get('slow') === '1' ? 6000 : 420;
+      let failOnce = mode === 'error';
+
+      function fakeTranslate(text) {
+        const key = String(text || '').replace(/\s+/g, ' ').trim();
+        if (DICT[key]) return DICT[key];
+        return `〔示例译文〕${key.slice(0, 120)}`;
+      }
+
+      const api = initSelectionTranslation({
+        getConfig: () => config,
+        getContext: () => ({
+          title: document.title,
+          url: location.href,
+          summary: 'QingYi selection demo page',
+          host: location.hostname,
+        }),
+        translateText: async (text) => {
+          await sleep(delay);
+          if (failOnce) {
+            failOnce = false;
+            throw new Error('网络连接超时，请检查代理或稍后重试');
+          }
+          return fakeTranslate(text);
+        },
+        translateTexts: async (texts) => {
+          await sleep(delay);
+          return texts.map(fakeTranslate);
+        },
+        isTopFrame: true,
+      });
+
+      window.__qySelection = api;
+
+      /* ------------------------------ 选区工具 ------------------------------ */
+
+      function selectElement(element) {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        // 触发 mouseup，让模块按真实路径（防抖 120ms）决定显示胶囊/直接翻译
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+      }
+
+      function clearSelection() {
+        window.getSelection()?.removeAllRanges();
+      }
+
+      function describePanel() {
+        const host = document.getElementById('qy-ui-selection');
+        const shadow = host?.shadowRoot;
+        if (!shadow) return 'no-host';
+        const panel = shadow.querySelector('.qy-sel-panel');
+        const button = shadow.querySelector('.qy-sel-btn');
+        const buttonRect = button ? button.getBoundingClientRect() : null;
+        let lastRect = null;
+        let cloneRect = null;
+        try {
+          const range = window.getSelection()?.getRangeAt(0);
+          const rects = range?.getClientRects() || [];
+          lastRect = rects[rects.length - 1] || null;
+          const cloneRects = range?.cloneRange().getClientRects() || [];
+          cloneRect = cloneRects[cloneRects.length - 1] || null;
+        } catch {
+          lastRect = null;
+        }
+        return [
+          `panelHidden=${panel?.hidden}`,
+          `panelText=${shadow.querySelector('.qy-sel-tr')?.textContent?.slice(0, 24) || ''}`,
+          `origText=${shadow.querySelector('.qy-sel-orig')?.textContent?.slice(0, 18) || ''}`,
+          `lang=${shadow.querySelector('.qy-sel-lang')?.textContent || ''}`,
+          `buttonHidden=${button?.hidden}`,
+          `btnRect=${
+            buttonRect
+              ? `${Math.round(buttonRect.left)},${Math.round(buttonRect.top)},${Math.round(
+                  buttonRect.width,
+                )}x${Math.round(buttonRect.height)}`
+              : '-'
+          }`,
+          `lastRect=${
+            lastRect
+              ? `${Math.round(lastRect.right)},${Math.round(lastRect.top)},${Math.round(lastRect.height)}`
+              : '-'
+          }`,
+          `cloneRect=${
+            cloneRect
+              ? `${Math.round(cloneRect.right)},${Math.round(cloneRect.top)},${Math.round(cloneRect.height)}`
+              : '-'
+          }`,
+          `adopted=${shadow.adoptedStyleSheets?.length || 0}`,
+        ].join(' | ');
+      }
+
+      /* ------------------------------ 场景编排 ------------------------------ */
+
+      const target = document.getElementById('p1');
+      const second = document.getElementById('p2');
+      const phrase = document.getElementById('phrase');
+      const codeSample = document.getElementById('code-sample');
+
+      async function runMode() {
+        if (mode === 'button') {
+          selectElement(target);
+          await sleep(500);
+          log(`button-mode: ${describePanel()}`);
+          return;
+        }
+        if (mode === 'click') {
+          selectElement(target);
+          await sleep(400);
+          log(`before-click: ${describePanel()}`);
+          document
+            .getElementById('qy-ui-selection')
+            ?.shadowRoot?.querySelector('.qy-sel-btn')
+            ?.click();
+          await sleep(900);
+          log(`after-click: ${describePanel()}`);
+          return;
+        }
+        if (mode === 'single') {
+          selectElement(phrase);
+          await sleep(500);
+          log(`single-line: ${describePanel()}`);
+          return;
+        }
+        if (mode === 'ignore') {
+          // 代码块 / 输入框内的选区必须被忽略
+          selectElement(codeSample);
+          await sleep(400);
+          log(`code-ignore: ${describePanel()}`);
+          selectElement(document.getElementById('p0'));
+          await sleep(400);
+          log(`normal-after-ignore: ${describePanel()}`);
+          return;
+        }
+        if (mode === 'auto') {
+          selectElement(target);
+          await sleep(900);
+          log(`auto-mode: ${describePanel()}`);
+          return;
+        }
+        if (mode === 'close') {
+          selectElement(target);
+          await sleep(180);
+          await api.translateSelection();
+          await sleep(500);
+          log(`opened: ${describePanel()}`);
+          document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, clientX: 4, clientY: 4 }));
+          await sleep(150);
+          log(`after-outside-click: ${describePanel()}`);
+          return;
+        }
+        if (mode === 'esc') {
+          selectElement(target);
+          await sleep(180);
+          await api.translateSelection();
+          await sleep(500);
+          log(`opened: ${describePanel()}`);
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          await sleep(150);
+          log(`after-escape: ${describePanel()}`);
+          return;
+        }
+        if (mode === 'race') {
+          // 慢请求先发出，随后快速切换选区 → 旧响应不得覆盖新面板
+          selectElement(target);
+          await sleep(180);
+          void api.translateSelection();
+          await sleep(60);
+          selectElement(second);
+          await sleep(120);
+          void api.translateSelection();
+          await sleep(1400);
+          log(`race: ${describePanel()}`);
+          return;
+        }
+        selectElement(target);
+        await sleep(180);
+        await api.translateSelection();
+        await sleep(320);
+        log(`${mode}: ${describePanel()}`);
+      }
+
+      /* ------------------------------ 手动工具栏 ------------------------------ */
+
+      document.getElementById('btn-translate').addEventListener('click', async () => {
+        selectElement(target);
+        await sleep(160);
+        await api.translateSelection();
+        await sleep(200);
+        log(`manual: ${describePanel()}`);
+      });
+
+      document.getElementById('btn-button-mode').addEventListener('click', async () => {
+        selectElement(target);
+        await sleep(200);
+        log(`manual-button: ${describePanel()}`);
+      });
+
+      document.getElementById('btn-error').addEventListener('click', async () => {
+        failOnce = true;
+        selectElement(target);
+        await sleep(160);
+        await api.translateSelection();
+        await sleep(200);
+        log(`manual-error: ${describePanel()}`);
+      });
+
+      document.getElementById('btn-clear').addEventListener('click', () => {
+        clearSelection();
+        document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      });
+
+      // 自动跑场景，方便 headless 截图
+      setTimeout(runMode, 320);
+      setTimeout(() => {
+        log(`final: ${describePanel()}`);
+        document.title = 'QY_SELECTION_DEMO_READY';
+      }, 2200);
+    </script>
+  </body>
+</html>

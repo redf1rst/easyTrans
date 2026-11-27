@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>轻译 · 字幕实时兜底测试</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 40px;
+        background: #fafaf9;
+        color: #141413;
+        font: 16px/1.6 -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+      }
+      h1 { margin: 0 0 6px; font-size: 24px; }
+      p { margin: 0 0 20px; color: #5f5f59; }
+      .player {
+        position: relative;
+        width: 720px;
+        max-width: 100%;
+        border-radius: 16px;
+        overflow: hidden;
+        background: #0a0a0c;
+        box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.5);
+      }
+      .ytp-caption-window-container {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 58px;
+        text-align: center;
+      }
+      .ytp-caption-segment {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.75);
+        color: #fff;
+        font-size: 18px;
+      }
+      .ytp-right-controls {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        height: 100%;
+        padding-right: 6px;
+      }
+      .ytp-chrome-bottom {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 8px;
+        height: 40px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .stage { position: relative; height: 405px; }
+    </style>
+  </head>
+  <body>
+    <h1>字幕实时兜底测试</h1>
+    <p>没有可预加载的时间轴时，读取播放器已渲染的字幕并翻译；译文出现前不隐藏原生字幕。</p>
+    <div class="player">
+      <div class="stage">
+        <video muted playsinline></video>
+        <div class="ytp-caption-window-container"></div>
+        <div class="ytp-chrome-bottom"><div class="ytp-right-controls"></div></div>
+      </div>
+    </div>
+  </body>
+</html>

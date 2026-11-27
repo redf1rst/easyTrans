@@ -1,0 +1,19 @@
+{
+  "events": [
+    {
+      "tStartMs": 0,
+      "dDurationMs": 2400,
+      "segs": [{ "utf8": "This cue came through the page bridge." }]
+    },
+    {
+      "tStartMs": 2400,
+      "dDurationMs": 2400,
+      "segs": [{ "utf8": "YouTube captions are now preloaded before playback." }]
+    },
+    {
+      "tStartMs": 4800,
+      "dDurationMs": 2400,
+      "segs": [{ "utf8": "The translation should appear in the same frame." }]
+    }
+  ]
+}

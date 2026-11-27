@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>轻译 · 字幕翻译预览</title>
+    <script src="./mock-bridge.js"></script>
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <style>
+      body {
+        background: var(--bg);
+        color: var(--tx);
+      }
+      .page {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 18px 22px 26px;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 12px;
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-weight: 650;
+      }
+      .brand-mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+        background: var(--pri);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .tag {
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--mu);
+        font-size: 11px;
+      }
+      .hint {
+        margin-left: auto;
+        color: var(--fa);
+        font-size: 12px;
+      }
+
+      .stage {
+        border-radius: 18px;
+        overflow: hidden;
+        border: 1px solid var(--line-strong);
+        box-shadow: var(--sh-3);
+        background: #000;
+      }
+      .player {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: radial-gradient(120% 120% at 30% 20%, #1d2433 0%, #0a0c11 60%, #05060a 100%);
+        overflow: hidden;
+      }
+      .player video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        background: transparent;
+      }
+      /* 模拟播放器底部控件条：用于验证字幕层 64px 安全区 */
+      .player-controls {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 46px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 14px;
+        background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.72) 45%);
+        color: rgba(255, 255, 255, 0.9);
+        font-size: 11px;
+        z-index: 3;
+      }
+      .pc-track {
+        flex: 1;
+        height: 3px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.28);
+        position: relative;
+      }
+      .pc-track span {
+        position: absolute;
+        inset: 0 62% 0 0;
+        border-radius: inherit;
+        background: #ff2d55;
+      }
+      .pc-time {
+        font-variant-numeric: tabular-nums;
+        color: rgba(255, 255, 255, 0.72);
+      }
+      .pc-btn {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.55);
+        opacity: 0.7;
+      }
+
+      /* 模拟平台原生字幕（被轻译隐藏，仅用于验证「隐藏原生行」） */
+      .ytp-caption-window-container {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .caption-window {
+        position: absolute;
+        left: 50%;
+        bottom: 92px;
+        transform: translateX(-50%);
+        max-width: 82%;
+        text-align: center;
+        color: #fff;
+        font-size: 20px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+      }
+      .ytp-caption-segment {
+        background: rgba(8, 8, 8, 0.75);
+        padding: 2px 6px;
+      }
+      .bpx-player-subtitle-panel-text {
+        position: absolute;
+        left: 50%;
+        bottom: 92px;
+        transform: translateX(-50%);
+        max-width: 84%;
+        padding: 2px 8px;
+        border-radius: 4px;
+        background: rgba(8, 8, 8, 0.72);
+        color: #fff;
+        font-size: 20px;
+        text-align: center;
+        z-index: 2;
+      }
+
+      /* 控制条 */
+      .panel {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .panel button {
+        height: 31px;
+        padding: 0 11px;
+        border: 1px solid var(--line-strong);
+        border-radius: 9px;
+        background: var(--surface);
+        box-shadow: var(--emboss);
+        color: var(--tx-soft);
+        font-size: 12.5px;
+        font-weight: 550;
+        cursor: pointer;
+      }
+      .panel button:hover {
+        border-color: var(--pri-line);
+        color: var(--pri);
+      }
+      .status {
+        flex: 1 1 100%;
+        min-width: 0;
+        padding: 5px 11px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--mu);
+        font-family: var(--mono);
+        font-size: 11px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .legend {
+        margin-top: 10px;
+        color: var(--fa);
+        font-size: 11.5px;
+        line-height: 1.65;
+      }
+      code {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--tx-soft);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <div class="bar">
+        <span class="brand"><span class="brand-mark">译</span>轻译</span>
+        <span class="tag">字幕翻译预览</span>
+        <span class="hint">mock 字幕通道 · 无网络请求</span>
+      </div>
+
+      <div class="stage" id="stage"></div>
+
+      <div class="panel">
+        <button type="button" id="btn-bilingual">切换双语 / 仅译文</button>
+        <button type="button" id="btn-position">切换位置（下 / 上）</button>
+        <button type="button" id="btn-size-up">字号 +4</button>
+        <button type="button" id="btn-size-down">字号 -4</button>
+        <button type="button" id="btn-opacity">透明度 0.92 → 0.6</button>
+        <button type="button" id="btn-toggle">API 关闭 / 开启</button>
+        <span class="status" id="status">status()</span>
+      </div>
+
+      <p class="legend">
+        预览参数：<code>?mode=youtube</code>（默认，模拟 YouTube 字幕 DOM）、<code>?mode=bili</code>（B 站字幕 DOM）、
+        <code>?mode=generic</code>（通用 &lt;video&gt; + textTracks）。可叠加
+        <code>&amp;bilingual=0</code>、<code>&amp;pos=top</code>、<code>&amp;size=26</code>、<code>&amp;opacity=0.6</code>。
+        底部 46px 是模拟播放器控件条，字幕层保持在 64px 安全区之上。
+      </p>
+    </div>
+
+    <pre id="demo-log" hidden></pre>
+
+    <script type="module">
+      import { initSubtitleTranslation } from '../content/subtitle.js';
+
+      const params = new URLSearchParams(location.search);
+      const mode = params.get('mode') || 'youtube';
+      const logEl = document.getElementById('demo-log');
+      const log = (line) => {
+        logEl.textContent += `${line}\n`;
+      };
+      window.addEventListener('error', (event) => {
+        log(`ERROR: ${event.message} @ ${event.filename}:${event.lineno}`);
+      });
+      window.addEventListener('unhandledrejection', (event) => {
+        log(`REJECT: ${event.reason?.message || event.reason}`);
+      });
+
+      /* ------------------------------ 模拟页面 ------------------------------ */
+
+      const stage = document.getElementById('stage');
+      const LINES = [
+        'The quiet revolution is not about the technology itself.',
+        'It is about who gets to read what, and when they get to read it.',
+        'Every language should feel like a first language online.',
+      ];
+      const DICT = {
+        'The quiet revolution is not about the technology itself.': '这场安静的变革，并不在于技术本身。',
+        'It is about who gets to read what, and when they get to read it.':
+          '而在于谁能读到什么，以及他们什么时候能读到。',
+        'Every language should feel like a first language online.': '在互联网上，每种语言都该像母语一样自然。',
+      };
+
+      const controls = `
+        <div class="player-controls">
+          <span class="pc-btn"></span>
+          <span class="pc-btn"></span>
+          <span class="pc-track"><span></span></span>
+          <span class="pc-time">03:12 / 11:06</span>
+          <span class="pc-btn"></span>
+        </div>`;
+
+      const players = {
+        youtube: () => `
+          <div class="player" id="movie_player">
+            <video class="html5-main-video" muted playsinline></video>
+            <div class="ytp-caption-window-container">
+              <div class="caption-window"><span class="ytp-caption-segment"></span></div>
+            </div>
+            ${controls}
+          </div>`,
+        bili: () => `
+          <div class="player" id="bilibili-player">
+            <video muted playsinline></video>
+            <div class="bpx-player-subtitle-panel-text"></div>
+            ${controls}
+          </div>`,
+        generic: () => `
+          <div class="player" id="video-shell">
+            <video id="plain-video" muted playsinline></video>
+            ${controls}
+          </div>`,
+      };
+
+      const handles = { video: null, setLine: () => {} };
+      let lineIndex = 0;
+
+      /** 构建播放器 DOM（?late=1 时延迟 2s，用于验证「播放器后出现」的自动探测） */
+      function mountPlayer() {
+        stage.innerHTML = (players[mode] || players.youtube)();
+        const video = stage.querySelector('video');
+        // 演示页没有真实媒体：伪造「正在播放」，让字幕轮询不被暂停逻辑短路
+        Object.defineProperty(video, 'paused', { configurable: true, get: () => false });
+        Object.defineProperty(video, 'ended', { configurable: true, get: () => false });
+        handles.video = video;
+
+        if (mode === 'generic') {
+          // 伪造 textTracks：直接驱动 activeCues（真实站点由 <track> 提供）
+          const cueList = [{ text: LINES[0] }];
+          const tracks = [{ mode: 'showing', activeCues: cueList }];
+          Object.defineProperty(video, 'textTracks', { configurable: true, value: tracks });
+          handles.setLine = (text) => {
+            cueList[0].text = text;
+          };
+        } else if (mode === 'bili') {
+          const node = stage.querySelector('.bpx-player-subtitle-panel-text');
+          handles.setLine = (text) => {
+            node.textContent = text;
+          };
+        } else {
+          const node = stage.querySelector('.ytp-caption-segment');
+          handles.setLine = (text) => {
+            node.textContent = text;
+          };
+        }
+        handles.setLine(LINES[0]);
+      }
+
+      if (params.get('late') === '1') setTimeout(mountPlayer, 2000);
+      else mountPlayer();
+
+      /* ------------------------------ mock 翻译 ------------------------------ */
+
+      const config = {
+        settings: {
+          enabled: true,
+          targetLang: 'zh-CN',
+          sourceLang: 'auto',
+          uiTheme: 'light',
+          motion: true,
+          subtitle: {
+            enabled: params.get('off') === '1' ? false : true,
+            bilingual: params.get('bilingual') !== '0',
+            fontSize: Number(params.get('size')) || 22,
+            opacity: Number(params.get('opacity')) || 0.92,
+            position: params.get('pos') === 'top' ? 'top' : 'bottom',
+            sites: params.get('site') === 'off' ? { '127.0.0.1': false } : {},
+          },
+        },
+      };
+
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      const api = initSubtitleTranslation({
+        getConfig: () => config,
+        getContext: () => ({ title: document.title, url: location.href, host: location.hostname }),
+        translateTexts: async (texts) => {
+          await sleep(300);
+          return texts.map((text) => DICT[text] || `〔示例译文〕${text}`);
+        },
+        isTopFrame: true,
+        onToggle: (enabled) => {
+          config.settings.subtitle.enabled = enabled;
+          log(`onToggle: ${enabled}`);
+          renderStatus();
+        },
+      });
+
+      window.__qySubtitle = api;
+
+      /* ------------------------------ 状态与控件 ------------------------------ */
+
+      const statusEl = document.getElementById('status');
+      function overlayText() {
+        const shadow = document.getElementById('qy-ui-subtitle')?.shadowRoot;
+        if (!shadow) return 'no-host';
+        const lines = shadow.querySelector('.qy-sub-lines');
+        const orig = shadow.querySelector('.qy-sub-orig');
+        const tr = shadow.querySelector('.qy-sub-tr');
+        return [
+          `hidden=${lines?.hidden}`,
+          `pos=${lines?.dataset.pos}`,
+          `origHidden=${orig?.hidden}`,
+          `trHidden=${tr?.hidden}`,
+          `orig=${orig?.textContent?.slice(0, 20) || ''}`,
+          `tr=${tr?.textContent?.slice(0, 20) || ''}`,
+        ].join(' ');
+      }
+
+      function renderStatus() {
+        const status = api.status();
+        statusEl.textContent = `enabled=${status.enabled} supported=${status.supported} platform=${status.platform} | ${overlayText()}`;
+      }
+
+      const subtitle = config.settings.subtitle;
+      document.getElementById('btn-bilingual').addEventListener('click', () => {
+        subtitle.bilingual = !subtitle.bilingual;
+        api.refresh(config);
+        renderStatus();
+        log(`bilingual=${subtitle.bilingual}`);
+      });
+      document.getElementById('btn-position').addEventListener('click', () => {
+        subtitle.position = subtitle.position === 'top' ? 'bottom' : 'top';
+        api.refresh(config);
+        renderStatus();
+        log(`position=${subtitle.position}`);
+      });
+      document.getElementById('btn-size-up').addEventListener('click', () => {
+        subtitle.fontSize = Math.min(40, subtitle.fontSize + 4);
+        api.refresh(config);
+        renderStatus();
+        log(`fontSize=${subtitle.fontSize}`);
+      });
+      document.getElementById('btn-size-down').addEventListener('click', () => {
+        subtitle.fontSize = Math.max(12, subtitle.fontSize - 4);
+        api.refresh(config);
+        renderStatus();
+        log(`fontSize=${subtitle.fontSize}`);
+      });
+      document.getElementById('btn-opacity').addEventListener('click', () => {
+        subtitle.opacity = subtitle.opacity > 0.7 ? 0.6 : 0.92;
+        api.refresh(config);
+        renderStatus();
+        log(`opacity=${subtitle.opacity}`);
+      });
+      document.getElementById('btn-toggle').addEventListener('click', () => {
+        api.enable(!api.status().enabled);
+        renderStatus();
+        log(`enable=${api.status().enabled}`);
+      });
+
+      /* ------------------------------ 字幕驱动 ------------------------------ */
+
+      setInterval(() => {
+        lineIndex = (lineIndex + 1) % LINES.length;
+        handles.setLine(LINES[lineIndex]);
+        renderStatus();
+      }, 2400);
+
+      setTimeout(renderStatus, 600);
+      setTimeout(() => {
+        renderStatus();
+        log(`status=${JSON.stringify(api.status())}`);
+        log(`overlay=${overlayText()}`);
+        document.title = 'QY_SUBTITLE_DEMO_READY';
+      }, 5200);
+
+      /* ------------------- 自动验收：refresh / enable / toggle / 暂停 ------------------- */
+      if (params.get('auto') === '1') {
+        const shadow = () => document.getElementById('qy-ui-subtitle')?.shadowRoot;
+        setTimeout(() => {
+          config.settings.subtitle.bilingual = false;
+          api.refresh(config);
+          log(`refresh-bilingual-off: ${overlayText()}`);
+        }, 3000);
+        setTimeout(() => {
+          config.settings.subtitle.position = 'top';
+          config.settings.subtitle.fontSize = 28;
+          api.refresh(config);
+          log(`refresh-top-28: ${overlayText()}`);
+        }, 3600);
+        setTimeout(() => {
+          // 模拟点击页面内关闭按钮：应停用并回调 onToggle(false)
+          shadow()?.querySelector('.qy-sub-close')?.click();
+          log(`page-close: enabled=${api.status().enabled} host=${Boolean(document.getElementById('qy-ui-subtitle'))} style=${Boolean(document.getElementById('qy-sub-native-style'))} htmlClass=${document.documentElement.classList.contains('qy-sub-native-hide')}`);
+        }, 4200);
+        setTimeout(() => {
+          api.enable(true);
+          config.settings.subtitle.enabled = true;
+          log(`re-enable: ${JSON.stringify(api.status())} ${overlayText()}`);
+        }, 4800);
+        setTimeout(() => {
+          // 暂停事件应清空当前字幕
+          handles.video?.dispatchEvent(new Event('pause'));
+          log(`after-pause: ${overlayText()}`);
+        }, 5600);
+      }
+    </script>
+  </body>
+</html>

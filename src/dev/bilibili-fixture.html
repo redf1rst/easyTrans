@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>轻译 · B 站字幕桥测试</title>
+  <style>
+    body { margin: 0; padding: 40px; background: #fafaf9; color: #141413; font: 16px/1.6 "Segoe UI", sans-serif; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p { margin: 0 0 20px; color: #5f5f59; }
+    .bpx-player-container { position: relative; width: 720px; height: 405px; background: #08090c; border-radius: 16px; overflow: hidden; }
+    video { width: 100%; height: 100%; }
+    .bpx-player-control-bottom { position: absolute; left: 12px; right: 12px; bottom: 8px; height: 40px; background: #ffffff14; border-radius: 10px; }
+    .bpx-player-control-bottom-right { display: flex; align-items: center; justify-content: flex-end; height: 100%; padding-right: 8px; }
+    .bpx-player-ctrl-btn { width: 22px; height: 22px; }
+  </style>
+</head>
+<body>
+  <h1>B 站字幕桥测试</h1>
+  <p>按当前选中的语言读取字幕时间轴，切换音轨时清理旧译文。</p>
+  <div class="bpx-player-container">
+    <video muted playsinline></video>
+    <div class="bpx-player-subtitle-wrap"></div>
+    <div class="bpx-player-control-bottom"><div class="bpx-player-control-bottom-right"><span class="bpx-player-ctrl-btn"></span></div></div>
+  </div>
+  <div hidden>
+    <div class="bpx-player-ctrl-subtitle-language-item bpx-state-active" data-lan="en" data-id="101">English</div>
+    <div class="bpx-player-ctrl-subtitle-language-item" data-lan="de" data-id="102">Deutsch</div>
+    <div class="bpx-player-ctrl-subtitle-language-item" data-lan="off">关闭字幕</div>
+  </div>
+  <script>
+    window.__INITIAL_STATE__ = { videoData: {
+      bvid: 'BVqyfixture', aid: 123456, cid: 654321,
+      pages: [{ page: 1, cid: 654321 }],
+      subtitle: { list: [
+        { id: 101, lan: 'en', lan_doc: 'English', subtitle_url: location.origin + '/src/dev/bilibili-fixture-en.json' },
+        { id: 102, lan: 'de', lan_doc: 'Deutsch', subtitle_url: location.origin + '/src/dev/bilibili-fixture-de.json' },
+      ] },
+    } };
+    window.selectFixtureTrack = language => {
+      for (const item of document.querySelectorAll('[data-lan]')) {
+        item.classList.toggle('bpx-state-active', item.dataset.lan === language);
+      }
+    };
+  </script>
+</body>
+</html>

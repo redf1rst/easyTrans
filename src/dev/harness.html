@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The Quiet Craft of Retrieval — Field Notes</title>
+    <meta
+      name="description"
+      content="Notes on search, ranking and the small decisions that make retrieval feel effortless."
+    />
+    <script src="./mock-bridge.js"></script>
+    <style>
+      :root {
+        --paper: #fbfaf7;
+        --ink: #14130f;
+        --muted: #6d6a60;
+        --line: #14130f14;
+        --blue: #0054ff;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        --sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      .site-head {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        height: 60px;
+        padding: 0 32px;
+        border-bottom: 1px solid var(--line);
+        background: #fbfaf7e6;
+        backdrop-filter: blur(10px);
+      }
+      .brand { font-weight: 700; letter-spacing: -0.02em; font-size: 16px; }
+      .brand span { color: var(--blue); }
+      .site-nav { display: flex; gap: 20px; font-size: 13px; color: var(--muted); }
+      .site-nav a { color: inherit; text-decoration: none; }
+      .site-nav a:hover { color: var(--ink); }
+      .site-cta {
+        padding: 7px 14px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: #fff;
+        font-size: 12px;
+        text-decoration: none;
+      }
+      .hero {
+        max-width: 940px;
+        margin: 0 auto;
+        padding: 64px 32px 24px;
+      }
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--blue);
+        font-weight: 600;
+      }
+      h1 {
+        margin: 14px 0 12px;
+        font-family: var(--serif);
+        font-size: 46px;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        max-width: 760px;
+      }
+      .byline { color: var(--muted); font-size: 13px; }
+      .hero-art {
+        height: 260px;
+        margin-top: 32px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background:
+          radial-gradient(120% 120% at 20% 20%, #dfe8ff 0%, #f7f4ec 45%, #efe7d8 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .hero-art svg { width: 76%; height: 76%; opacity: 0.9; }
+      article { max-width: 760px; margin: 0 auto; padding: 40px 32px 120px; }
+      article p {
+        font-family: var(--serif);
+        font-size: 18.5px;
+        line-height: 1.72;
+        margin: 0 0 22px;
+      }
+      article h2 {
+        font-family: var(--sans);
+        font-size: 24px;
+        letter-spacing: -0.01em;
+        margin: 44px 0 16px;
+      }
+      article a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+      blockquote {
+        margin: 32px 0;
+        padding: 18px 24px;
+        border-left: 3px solid var(--blue);
+        background: #0054ff08;
+        font-family: var(--serif);
+        font-size: 19px;
+        line-height: 1.6;
+        border-radius: 0 10px 10px 0;
+      }
+      ul { font-family: var(--serif); font-size: 18px; line-height: 1.7; padding-left: 22px; }
+      li { margin-bottom: 8px; }
+      .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 26px 0;
+        font-size: 14px;
+      }
+      .data-table th,
+      .data-table td {
+        padding: 10px 12px;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+      }
+      .data-table th { color: var(--muted); font-weight: 600; font-size: 12px; }
+      pre {
+        padding: 16px 18px;
+        border-radius: 12px;
+        background: #14130f;
+        color: #d8d5cc;
+        font-size: 12.5px;
+        overflow: auto;
+      }
+      .hidden-note { display: none; }
+      .caption { margin-top: -10px; color: var(--muted); font-size: 12px; }
+      .demo-panel {
+        position: fixed;
+        left: 20px;
+        bottom: 20px;
+        z-index: 30;
+        width: 236px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fffffff2;
+        box-shadow: 0 18px 40px -20px #14130f38;
+        font-size: 12px;
+        backdrop-filter: blur(8px);
+      }
+      .demo-panel strong { display: block; font-size: 12px; margin-bottom: 8px; }
+      .demo-row { display: flex; gap: 6px; margin-bottom: 4px; }
+      .demo-panel button,
+      .demo-panel select {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 8px;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        background: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+      .demo-panel button.primary { background: var(--blue); color: #fff; border-color: transparent; }
+      .demo-status { margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.5; min-height: 30px; }
+      .footer-note {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 0 32px 80px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-head">
+      <div class="brand">Field<span>Notes</span></div>
+      <nav class="site-nav">
+        <a href="#">Essays</a>
+        <a href="#">Engineering</a>
+        <a href="#">Archive</a>
+        <a href="#">About</a>
+      </nav>
+      <a class="site-cta" href="#">Subscribe</a>
+    </header>
+
+    <section class="hero">
+      <div class="eyebrow">Engineering · Retrieval</div>
+      <h1>The quiet craft of retrieval</h1>
+      <div class="byline">By Ada Mori · 12 min read · Updated November 2026</div>
+      <figure class="hero-art">
+        <svg viewBox="0 0 600 240" fill="none" aria-hidden="true">
+          <rect x="24" y="26" width="552" height="188" rx="18" fill="#fff" opacity=".72" />
+          <circle cx="120" cy="120" r="46" fill="#0054ff" opacity=".12" />
+          <circle cx="120" cy="120" r="24" fill="#0054ff" opacity=".24" />
+          <path d="M180 120h270" stroke="#0054ff" stroke-width="2" stroke-dasharray="6 8" opacity=".5" />
+          <rect x="462" y="86" width="86" height="68" rx="12" fill="#0054ff" opacity=".1" />
+          <rect x="478" y="102" width="54" height="6" rx="3" fill="#0054ff" opacity=".45" />
+          <rect x="478" y="116" width="38" height="6" rx="3" fill="#0054ff" opacity=".3" />
+          <rect x="478" y="130" width="46" height="6" rx="3" fill="#0054ff" opacity=".22" />
+        </svg>
+      </figure>
+    </section>
+
+    <article>
+      <p>
+        Search feels effortless when it works. You type a few words, press enter, and the right
+        paragraph appears at the top. The illusion is so complete that most people never notice the
+        hundreds of small decisions that had to line up behind the curtain.
+      </p>
+      <p>
+        Retrieval is not one problem but a chain of them. You have to decide what counts as a
+        document, how to split it, which words matter, and how to rank two answers that are both
+        technically correct. Each choice is invisible in the final product, yet every one of them
+        changes what the reader sees.
+      </p>
+
+      <h2>Start with the shape of the corpus</h2>
+      <p>
+        The first design decision is always the unit of meaning. A whole page is too coarse to
+        match a specific question; a single sentence is too fragile to stand on its own. Most teams
+        settle somewhere in the middle, then spend months arguing about the exact boundary.
+      </p>
+      <p>
+        We settled on paragraphs with a generous overlap. It is a compromise that survives messy
+        markup, and it makes the evaluation set easy to reason about. When a result looks wrong, you
+        can usually point at a paragraph and explain why.
+      </p>
+
+      <blockquote>
+        A retrieval system is a promise about attention: it decides what deserves to be read first.
+      </blockquote>
+
+      <h2>Ranking is a conversation with the reader</h2>
+      <p>
+        Ranking models are often described as math, but in practice they are a conversation. The
+        query says what the reader hopes to find. The document says what it is willing to offer.
+        A good ranker listens to both and refuses to be fooled by confident wording.
+      </p>
+      <p>Three habits kept our ranker honest:</p>
+      <ul>
+        <li>Always read the failures, in order, by hand.</li>
+        <li>Prefer boring features that you can explain to a teammate.</li>
+        <li>Measure what the reader does, not what the model claims.</li>
+      </ul>
+
+      <h2>Small numbers, large consequences</h2>
+      <p>
+        Latency budgets are where theory meets the floor. A hundred milliseconds is nothing in a
+        chart and everything in a conversation. Once you add reranking, the budget becomes a
+        negotiation between quality and patience.
+      </p>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Stage</th>
+            <th>Median latency</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Candidate generation</td>
+            <td>12 ms</td>
+            <td>Hybrid lexical and vector recall</td>
+          </tr>
+          <tr>
+            <td>Reranking</td>
+            <td>68 ms</td>
+            <td>Cross-encoder over the top 40 results</td>
+          </tr>
+          <tr>
+            <td>Answer synthesis</td>
+            <td>1.4 s</td>
+            <td>Streaming tokens to the reader</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>A minimal request looks like this, and it should stay boring:</p>
+      <pre><code>POST /v1/search
+{
+  "query": "how do rankers handle long documents",
+  "limit": 20,
+  "rerank": true
+}</code></pre>
+
+      <p class="hidden-note">This text is intentionally hidden and must never be translated.</p>
+
+      <h2>What we would do differently</h2>
+      <p>
+        If we started again, we would build the evaluation harness before the index. We would write
+        down the ten questions we care about most, and we would refuse to ship anything that cannot
+        answer them. That single discipline would have saved us two quarters.
+      </p>
+      <p>
+        The rest is patience. Retrieval rewards teams that keep reading their own output long after
+        the novelty wears off.
+      </p>
+      <p class="caption">Illustration by the Field Notes studio. Code samples are illustrative.</p>
+    </article>
+
+    <aside class="demo-panel" data-qy-ui>
+      <strong>轻译 · 内容引擎演示</strong>
+      <div class="demo-row">
+        <button id="btn-translate" class="primary">翻译</button>
+        <button id="btn-restore">还原</button>
+      </div>
+      <div class="demo-row">
+        <select id="sel-mode" aria-label="显示模式">
+          <option value="bilingual">双语对照</option>
+          <option value="translationOnly">仅译文</option>
+        </select>
+      </div>
+      <div class="demo-row">
+        <select id="sel-theme" aria-label="译文主题">
+          <option value="underline">下划线</option>
+          <option value="dashed">虚线</option>
+          <option value="highlight">高亮</option>
+          <option value="blur">模糊原文</option>
+          <option value="blockquote">引用</option>
+          <option value="plain">朴素</option>
+        </select>
+      </div>
+      <div class="demo-row">
+        <button id="btn-append">追加动态段落</button>
+      </div>
+      <div class="demo-status" id="demo-status">等待内容引擎…</div>
+    </aside>
+
+    <p class="footer-note">
+      This page is a demo fixture for the QingYi content engine. Selecting any paragraph triggers
+      the selection translator; pressing Alt+A toggles page translation inside the real extension.
+    </p>
+
+    <script type="module" src="./harness.js"></script>
+  </body>
+</html>

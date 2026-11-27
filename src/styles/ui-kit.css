@@ -1,0 +1,1243 @@
+/*!
+ * 轻译 — UI 组件库（popup / options / 设置页共用）
+ * 只使用 tokens.css 中的变量。命名前缀统一 qy-。
+ * 结构约定：<button class="qy-btn qy-btn--primary">…</button>
+ */
+
+/* ============================== 布局工具 ============================== */
+.qy-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.qy-row--between {
+  justify-content: space-between;
+}
+
+.qy-row--top {
+  align-items: flex-start;
+}
+
+.qy-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.qy-grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.qy-wrap {
+  flex-wrap: wrap;
+}
+
+.qy-gap-1 { gap: var(--sp-1); }
+.qy-gap-2 { gap: var(--sp-2); }
+.qy-gap-3 { gap: var(--sp-3); }
+.qy-gap-4 { gap: var(--sp-4); }
+.qy-gap-5 { gap: var(--sp-5); }
+.qy-gap-6 { gap: var(--sp-6); }
+
+.qy-divider {
+  height: 1px;
+  background: var(--line);
+  border: 0;
+  margin: var(--sp-4) 0;
+}
+
+.qy-truncate {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ============================== 按钮 ============================== */
+.qy-btn {
+  --btn-h: 36px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--btn-h);
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn-md);
+  background: var(--surface);
+  box-shadow: var(--emboss);
+  color: var(--tx);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  transition: transform var(--dur-1) var(--ease),
+    box-shadow var(--dur-2) var(--ease), background var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease), color var(--dur-2) var(--ease),
+    opacity var(--dur-2) var(--ease);
+}
+
+.qy-btn:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  transform: translateY(-1px);
+  box-shadow: var(--emboss), var(--sh-1);
+}
+
+.qy-btn:active {
+  transform: translateY(0) scale(0.985);
+  box-shadow: inset 0 1px 2px #0a0a0a1a;
+}
+
+.qy-btn[disabled],
+.qy-btn.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.qy-btn--primary {
+  border-color: transparent;
+  background: var(--pri);
+  color: var(--on-pri);
+  box-shadow: inset 0 1px 0 #ffffff40, 0 1px 2px #0054ff33;
+}
+
+.qy-btn--primary:hover {
+  background: var(--pri-hover);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 #ffffff40, var(--sh-2);
+}
+
+.qy-btn--soft {
+  border-color: var(--pri-line);
+  background: var(--pri-soft);
+  color: var(--pri);
+  box-shadow: none;
+}
+
+.qy-btn--soft:hover {
+  background: var(--pri-line);
+  border-color: var(--pri-line);
+  color: var(--pri);
+  box-shadow: none;
+}
+
+.qy-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--mu);
+}
+
+.qy-btn--ghost:hover {
+  background: var(--surface-2);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--tx);
+}
+
+.qy-btn--danger {
+  border-color: var(--er-line);
+  background: var(--er-soft);
+  color: var(--er);
+  box-shadow: none;
+}
+
+.qy-btn--danger:hover {
+  border-color: var(--er);
+  background: var(--er-soft);
+  color: var(--er);
+  box-shadow: none;
+}
+
+.qy-btn--lg {
+  --btn-h: 44px;
+  padding: 0 20px;
+  border-radius: var(--r-btn-lg);
+  font-size: 14px;
+}
+
+.qy-btn--sm {
+  --btn-h: 28px;
+  padding: 0 10px;
+  border-radius: var(--r-row);
+  font-size: 12px;
+}
+
+.qy-btn--block {
+  width: 100%;
+}
+
+.qy-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-row);
+  background: transparent;
+  color: var(--mu);
+  transition: background var(--dur-2) var(--ease), color var(--dur-2) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+.qy-icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--tx);
+}
+
+.qy-icon-btn:active {
+  transform: scale(0.94);
+}
+
+.qy-icon-btn--bordered {
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: var(--emboss);
+}
+
+.qy-btn .qy-spinner,
+.qy-btn .qy-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.qy-btn.is-loading {
+  pointer-events: none;
+  color: transparent;
+}
+
+.qy-btn.is-loading::after {
+  content: "";
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  color: var(--tx);
+  animation: qy-spin 700ms linear infinite;
+}
+
+.qy-btn--primary.is-loading::after {
+  color: var(--on-pri);
+}
+
+.qy-btn.is-success {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+/* ============================== 表单 ============================== */
+.qy-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.qy-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tx-soft);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.qy-label__opt {
+  color: var(--fa);
+  font-weight: 400;
+}
+
+.qy-hint {
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.qy-hint--warn {
+  color: var(--wa);
+}
+
+.qy-hint code,
+.qy-code {
+  padding: 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-icon);
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--tx-soft);
+}
+
+.qy-input,
+.qy-textarea,
+.qy-select {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-field);
+  background: var(--surface);
+  box-shadow: var(--emboss);
+  color: var(--tx);
+  font-size: 13px;
+  line-height: 1.5;
+  transition: border-color var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease), background var(--dur-2) var(--ease);
+}
+
+.qy-input::placeholder,
+.qy-textarea::placeholder {
+  color: var(--fa);
+}
+
+.qy-input:hover,
+.qy-textarea:hover,
+.qy-select:hover {
+  border-color: var(--mu);
+}
+
+.qy-input:focus,
+.qy-textarea:focus,
+.qy-select:focus {
+  outline: none;
+  border-color: var(--pri);
+  box-shadow: var(--ring);
+}
+
+.qy-input.is-invalid,
+.qy-textarea.is-invalid {
+  border-color: var(--er);
+  box-shadow: 0 0 0 3px var(--er-soft);
+}
+
+.qy-textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.qy-textarea--code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+.qy-select {
+  appearance: none;
+  padding-right: 32px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mu) 50%),
+    linear-gradient(135deg, var(--mu) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 55%, calc(100% - 11px) 55%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.qy-input-group {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-field);
+  background: var(--surface);
+  box-shadow: var(--emboss);
+  overflow: hidden;
+  transition: border-color var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease);
+}
+
+.qy-input-group:focus-within {
+  border-color: var(--pri);
+  box-shadow: var(--ring);
+}
+
+.qy-input-group .qy-input {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.qy-input-group .qy-input:focus {
+  box-shadow: none;
+}
+
+.qy-input-group__addon {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border-left: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--mu);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.qy-input-group__prefix {
+  border-left: 0;
+  border-right: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.qy-search {
+  position: relative;
+}
+
+.qy-search .qy-input {
+  padding-left: 34px;
+}
+
+.qy-search__icon {
+  position: absolute;
+  top: 50%;
+  left: 11px;
+  width: 15px;
+  height: 15px;
+  color: var(--fa);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* ============================== 开关 ============================== */
+.qy-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 40px;
+  height: 24px;
+}
+
+.qy-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.qy-switch__track {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+  box-shadow: inset 0 1px 2px #0a0a0a14;
+  transition: background var(--dur-3) var(--ease),
+    border-color var(--dur-3) var(--ease);
+}
+
+.qy-switch__track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px #0a0a0a33, inset 0 1px 0 #ffffffcc;
+  transition: transform var(--dur-3) var(--ease-bounce),
+    background var(--dur-3) var(--ease);
+}
+
+.qy-switch input:checked + .qy-switch__track {
+  border-color: transparent;
+  background: var(--pri);
+}
+
+.qy-switch input:checked + .qy-switch__track::after {
+  transform: translateX(16px);
+}
+
+.qy-switch input:focus-visible + .qy-switch__track {
+  box-shadow: var(--ring);
+}
+
+.qy-switch input:disabled {
+  cursor: not-allowed;
+}
+
+.qy-switch input:disabled + .qy-switch__track {
+  opacity: 0.45;
+}
+
+.qy-switch--sm {
+  width: 32px;
+  height: 20px;
+}
+
+.qy-switch--sm .qy-switch__track::after {
+  width: 14px;
+  height: 14px;
+}
+
+.qy-switch--sm input:checked + .qy-switch__track::after {
+  transform: translateX(12px);
+}
+
+/* 整行可点击的开关项 */
+.qy-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: 12px 2px;
+  cursor: pointer;
+}
+
+.qy-toggle-row.is-disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.qy-toggle-row + .qy-toggle-row {
+  border-top: 1px solid var(--line-soft);
+}
+
+.qy-toggle-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.qy-toggle-row__title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--tx);
+}
+
+.qy-toggle-row__desc {
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* ============================== 分段控件 ============================== */
+.qy-seg {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-menu);
+  background: var(--surface-2);
+  box-shadow: inset 0 1px 2px #0a0a0a0a;
+  gap: 2px;
+}
+
+.qy-seg__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 44px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: calc(var(--r-menu) - 4px);
+  background: transparent;
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 500;
+  transition: color var(--dur-2) var(--ease),
+    background var(--dur-2) var(--ease), box-shadow var(--dur-2) var(--ease),
+    transform var(--dur-1) var(--ease);
+}
+
+.qy-seg__item:hover {
+  color: var(--tx);
+}
+
+.qy-seg__item.is-active {
+  background: var(--surface);
+  color: var(--tx);
+  box-shadow: 0 1px 2px #0a0a0a14, var(--emboss);
+}
+
+.qy-seg__item:active {
+  transform: scale(0.97);
+}
+
+.qy-seg--block {
+  display: flex;
+  width: 100%;
+}
+
+.qy-seg--block .qy-seg__item {
+  flex: 1;
+}
+
+/* ============================== 卡片 ============================== */
+.qy-card {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  box-shadow: var(--sh-1), var(--emboss);
+}
+
+.qy-card--pad {
+  padding: var(--sp-5);
+}
+
+.qy-card--hover {
+  transition: transform var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease);
+}
+
+.qy-card--hover:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--sh-2), var(--emboss);
+}
+
+.qy-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.qy-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.qy-card__sub {
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.qy-card__body {
+  padding: var(--sp-5);
+}
+
+.qy-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 0 0 var(--r-card) var(--r-card);
+}
+
+/* ============================== 行 / 列表 ============================== */
+.qy-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.qy-row-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-menu);
+  transition: background var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease);
+}
+
+.qy-row-item + .qy-row-item {
+  border-top-color: var(--line-soft);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.qy-row-item:hover {
+  background: var(--surface-2);
+}
+
+.qy-row-item.is-selected {
+  border-color: var(--pri-line);
+  background: var(--pri-soft);
+}
+
+/* ============================== 徽标 / 状态点 ============================== */
+.qy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--mu);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.qy-badge--pri {
+  border-color: var(--pri-line);
+  background: var(--pri-soft);
+  color: var(--pri);
+}
+
+.qy-badge--ok {
+  border-color: transparent;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.qy-badge--wa {
+  border-color: transparent;
+  background: var(--wa-soft);
+  color: var(--wa);
+}
+
+.qy-badge--er {
+  border-color: transparent;
+  background: var(--er-soft);
+  color: var(--er);
+}
+
+.qy-badge--gold {
+  border-color: transparent;
+  background: #d9a1281f;
+  color: var(--gold);
+}
+
+.qy-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--fa);
+  flex: none;
+}
+
+.qy-dot--ok {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-soft);
+}
+
+.qy-dot--wa {
+  background: var(--wa);
+  box-shadow: 0 0 0 3px var(--wa-soft);
+}
+
+.qy-dot--er {
+  background: var(--er);
+  box-shadow: 0 0 0 3px var(--er-soft);
+}
+
+.qy-dot--live {
+  background: var(--ok);
+  animation: qy-pulse 1.6s var(--ease) infinite;
+}
+
+/* ============================== 标签芯片 ============================== */
+.qy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 500;
+  transition: all var(--dur-2) var(--ease);
+}
+
+.qy-chip:hover {
+  border-color: var(--line-strong);
+  color: var(--tx);
+  transform: translateY(-1px);
+}
+
+.qy-chip.is-active {
+  border-color: var(--pri);
+  background: var(--pri-soft);
+  color: var(--pri);
+}
+
+.qy-chip--add {
+  border-style: dashed;
+  color: var(--fa);
+}
+
+.qy-chip__x {
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: inherit;
+  opacity: 0.6;
+}
+
+.qy-chip__x:hover {
+  background: var(--line);
+  opacity: 1;
+}
+
+/* ============================== 弹窗 / 抽屉 ============================== */
+.qy-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-6);
+  background: #0a0a0a4d;
+  backdrop-filter: blur(6px);
+  animation: qy-fade var(--dur-2) var(--ease) both;
+}
+
+.qy-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: min(82vh, 720px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-modal);
+  background: var(--surface);
+  box-shadow: var(--sh-pop);
+  animation: qy-pop var(--dur-3) var(--ease-spring) both;
+  overflow: hidden;
+}
+
+.qy-modal--wide {
+  width: min(720px, 100%);
+}
+
+.qy-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-5) var(--sp-5) var(--sp-3);
+}
+
+.qy-modal__title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.qy-modal__desc {
+  margin-top: 2px;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.qy-modal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--sp-5) var(--sp-4);
+}
+
+.qy-modal__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.qy-modal__foot:empty {
+  display: none;
+}
+
+.qy-modal__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.export-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* ============================== Toast ============================== */
+.qy-toast-host {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.qy-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--sh-3);
+  color: var(--tx);
+  font-size: 13px;
+  animation: qy-toast-in var(--dur-3) var(--ease-spring) both;
+  pointer-events: auto;
+}
+
+.qy-toast.is-leaving {
+  animation: qy-toast-out var(--dur-2) var(--ease) both;
+}
+
+.qy-toast--ok .qy-toast__icon { color: var(--ok); }
+.qy-toast--er .qy-toast__icon { color: var(--er); }
+.qy-toast__icon {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  color: var(--pri);
+  flex: none;
+}
+
+@keyframes qy-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes qy-toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+/* ============================== 下拉菜单 ============================== */
+.qy-menu {
+  position: absolute;
+  z-index: var(--z-popover);
+  min-width: 200px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-menu);
+  background: var(--surface);
+  box-shadow: var(--sh-3);
+  animation: qy-pop var(--dur-2) var(--ease-spring) both;
+}
+
+.qy-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-row);
+  background: transparent;
+  color: var(--tx);
+  font-size: 13px;
+  text-align: left;
+  transition: background var(--dur-1) var(--ease);
+}
+
+.qy-menu__item:hover {
+  background: var(--surface-2);
+}
+
+.qy-menu__item.is-active {
+  color: var(--pri);
+  background: var(--pri-soft);
+}
+
+.qy-menu__item[disabled] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.qy-menu__sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+
+.qy-menu__label {
+  padding: 7px 10px 4px;
+  color: var(--fa);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ============================== 反馈 / 空态 / 骨架 ============================== */
+.qy-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--line-strong);
+  border-top-color: var(--pri);
+  border-radius: 50%;
+  animation: qy-spin 700ms linear infinite;
+}
+
+.qy-progress {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface-3);
+}
+
+.qy-progress__bar {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--pri);
+  transition: width var(--dur-3) var(--ease);
+}
+
+.qy-progress--indeterminate .qy-progress__bar {
+  width: 40%;
+  animation: qy-progress-indeterminate 1.2s var(--ease) infinite;
+}
+
+@keyframes qy-progress-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+.qy-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 40px 24px;
+  text-align: center;
+}
+
+.qy-empty__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+  box-shadow: var(--emboss);
+  color: var(--fa);
+}
+
+.qy-empty__title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.qy-empty__desc {
+  max-width: 340px;
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.qy-skeleton {
+  border-radius: var(--r-row);
+  background: linear-gradient(
+    90deg,
+    var(--surface-2) 0%,
+    var(--surface-3) 50%,
+    var(--surface-2) 100%
+  );
+  background-size: 200% 100%;
+  animation: qy-shimmer 1.4s linear infinite;
+}
+
+/* ============================== 提示条 ============================== */
+.qy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-row);
+  background: var(--surface-2);
+  color: var(--mu);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.qy-note--wa {
+  border-color: #8f5d0033;
+  background: var(--wa-soft);
+  color: var(--wa);
+}
+
+.qy-note--er {
+  border-color: var(--er-line);
+  background: var(--er-soft);
+  color: var(--er);
+}
+
+.qy-note--pri {
+  border-color: var(--pri-line);
+  background: var(--pri-soft);
+  color: var(--pri);
+}
+
+.qy-note__icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+}
+
+/* ============================== 标签页 ============================== */
+.qy-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.qy-tabs__item {
+  position: relative;
+  padding: 9px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--mu);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.qy-tabs__item::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--pri);
+  transform: scaleX(0);
+  transition: transform var(--dur-3) var(--ease-spring);
+}
+
+.qy-tabs__item.is-active {
+  color: var(--tx);
+}
+
+.qy-tabs__item.is-active::after {
+  transform: scaleX(1);
+}
+
+/* ============================== 图标 ============================== */
+.qy-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  stroke-width: 1.6;
+}
+
+.qy-icon--lg {
+  width: 20px;
+  height: 20px;
+}
+
+.qy-icon--sm {
+  width: 14px;
+  height: 14px;
+}
+
+/* ============================== 页面骨架 ============================== */
+.qy-page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-5);
+}
+
+.qy-page-title {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.qy-page-desc {
+  margin-top: 3px;
+  color: var(--mu);
+  font-size: 13px;
+}
+
+.qy-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-6);
+}
+
+.qy-section__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fa);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.qy-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.qy-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+@media (max-width: 720px) {
+  .qy-grid-2,
+  .qy-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

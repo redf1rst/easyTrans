@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>通用 · 轻译设置</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../styles/tokens.css" />
+    <link rel="stylesheet" href="../styles/ui-kit.css" />
+    <link rel="stylesheet" href="./options.css" />
+  </head>
+  <body>
+    <!-- 预览/截图用桥接：真实扩展环境检测到 chrome.storage.local 后自动退出 -->
+    <script src="../dev/mock-bridge.js"></script>
+
+    <div class="app">
+      <aside class="side" aria-label="设置导航">
+        <a class="brand" href="#general" aria-label="轻译设置">
+          <span class="brand__mark" id="brand-mark"></span>
+          <span class="brand__text">
+            <span class="brand__name">轻译</span>
+            <span class="brand__sub">easyTrans</span>
+          </span>
+        </a>
+
+        <nav class="nav" id="nav" aria-label="设置分区"></nav>
+
+        <div class="side__foot">
+          <div class="save-state" id="save-state" role="status" aria-live="polite">
+            <span class="qy-dot qy-dot--ok" id="save-dot"></span>
+            <span id="save-text">已自动保存</span>
+          </div>
+          <div class="side__version">v<span id="app-version">1.7.1</span> · Manifest V3</div>
+        </div>
+      </aside>
+
+      <main class="main qy-scroll" id="main">
+        <div class="view-root" id="view-root"></div>
+      </main>
+    </div>
+
+    <script type="module" src="./options.js"></script>
+  </body>
+</html>
