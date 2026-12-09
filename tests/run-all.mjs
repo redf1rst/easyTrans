@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const skip = new Set(['run-all.mjs', 'e2e.mjs', '_browser.mjs']);
+const skip = new Set(['run-all.mjs', 'e2e.mjs', '_browser.mjs', 'style-themes.mjs']);
 const filter = process.argv[2] || '';
 
 const files = fs

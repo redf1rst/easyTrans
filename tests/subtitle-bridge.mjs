@@ -593,16 +593,22 @@ check('Bili part switches discard late XHR responses and stale initial subtitle 
   assert.equal(h.updates().at(-1).cues, null);
 });
 
-check('Bili metadata discovery performs one info and one subtitle request', async (t) => {
+check('Bili metadata discovery performs WBI key, info and subtitle requests', async (t) => {
   const h = harness(t, {
     provider: 'bilibili',
-    fetcher: (url) => Response.json(String(url).includes('/x/player/v2')
-      ? { data: { aid: 100, cid: 11, subtitle: { subtitles: [EN] } } }
-      : biliBody('Discovered')),
+    fetcher: (url) => {
+      const text = String(url);
+      if (text.includes('/x/web-interface/nav')) return Response.json({ data: {} });
+      if (text.includes('/x/player/v2')) return Response.json({ data: { aid: 100, cid: 11, subtitle: { subtitles: [EN] } } });
+      return Response.json(biliBody('Discovered'));
+    },
   });
   assert.equal((await h.request()).cues[0].text, 'Discovered');
   await settle();
-  assert.equal(h.calls.length, 2);
+  assert.equal(h.calls.length, 3);
+  assert.ok(String(h.calls[0].input).includes('/x/web-interface/nav'));
+  assert.ok(String(h.calls[1].input).includes('/x/player/v2'));
+  assert.equal(String(h.calls[2].input), EN.subtitle_url);
 });
 
 check('Bili subtitles captured before metadata are reconciled only to a matching track', async (t) => {
@@ -621,15 +627,20 @@ for (const [query, mediaKey] of [
   check(`Bili embed uses stable bvid/aid/cid identity: ${query}`, async (t) => {
     const h = harness(t, {
       provider: 'bilibili', initial: null, url: `https://player.bilibili.com/player.html?${query}#ignored`,
-      fetcher: (url) => Response.json(String(url).includes('/x/player/v2')
-        ? { data: { aid: 123, cid: 77, bvid: 'BVembed', subtitle: { subtitles: [EN] } } }
-        : biliBody('Embedded')),
+      fetcher: (url) => {
+        const text = String(url);
+        if (text.includes('/x/web-interface/nav')) return Response.json({ data: {} });
+        if (text.includes('/x/player/v2')) return Response.json({ data: { aid: 123, cid: 77, bvid: 'BVembed', subtitle: { subtitles: [EN] } } });
+        return Response.json(biliBody('Embedded'));
+      },
     });
     const result = await h.request();
     assertIdentity(result, { mediaKey, pageKey: h.location.href.split('#')[0] });
     assert.equal(result.cues[0].text, 'Embedded');
-    assert.equal(h.calls.length, 2);
-    assert.equal(new URL(h.calls[0].input).searchParams.get('cid'), '77');
+    const infoCall = h.calls.find((call) => String(call.input).includes('/x/player/'));
+    assert.ok(infoCall, 'requested player subtitle metadata');
+    assert.equal(h.calls.length, 3);
+    assert.equal(new URL(infoCall.input).searchParams.get('cid'), '77');
   });
 }
 
