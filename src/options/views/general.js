@@ -231,11 +231,11 @@ export function render(root, ctx) {
     ${ui.card({
       title: '批量与并发',
       icon: 'activity',
-      sub: '网络较慢时可下调并发',
-      body: `<div class="qy-grid-3">
+      sub: '网络较慢或遇到 429 限流时可下调并发或设置每秒请求上限',
+      body: `<div class="qy-grid-2">
         ${ui.field({
           label: '单批条目',
-          hint: '每次请求 1–60 条',
+          hint: '每次请求 1–60 条（默认 10 条）',
           control: ui.numField({ name: 'batchItems', value: settings.batchItems, min: 1, max: 60, unit: '条' }),
         })}
         ${ui.field({
@@ -247,6 +247,11 @@ export function render(root, ctx) {
           label: '并发请求',
           hint: '同一时间最多 1–8 个',
           control: ui.numField({ name: 'concurrency', value: settings.concurrency, min: 1, max: 8, unit: '个' }),
+        })}
+        ${ui.field({
+          label: '每秒最大请求数',
+          hint: '超出后排队至下一秒发送（0 为不限，网页与字幕共用）',
+          control: ui.numField({ name: 'requestsPerSecond', value: settings.requestsPerSecond ?? 0, min: 0, max: 60, unit: '次/秒' }),
         })}
       </div>`,
     })}
@@ -336,7 +341,7 @@ export function render(root, ctx) {
 
   ui.bindNum(root, 'batchItems', async (value) => {
     const input = root.querySelector('[data-num="batchItems"]');
-    const next = clampNumber(value, 1, 60, 16);
+    const next = clampNumber(value, 1, 60, 10);
     input.value = next;
     await ctx.save({ settings: { batchItems: next } });
   });
@@ -351,6 +356,12 @@ export function render(root, ctx) {
     const next = clampNumber(value, 1, 8, 5);
     input.value = next;
     await ctx.save({ settings: { concurrency: next } });
+  });
+  ui.bindNum(root, 'requestsPerSecond', async (value) => {
+    const input = root.querySelector('[data-num="requestsPerSecond"]');
+    const next = clampNumber(value, 0, 60, 0);
+    input.value = next;
+    await ctx.save({ settings: { requestsPerSecond: next } });
   });
 
   ui.bindSeg(root, 'uiTheme', (value) => ctx.save({ settings: { uiTheme: value } }));

@@ -117,7 +117,7 @@ export function chunk(array, size) {
   return out;
 }
 
-/** 指数退避重试，支持 AbortSignal */
+/** 指数退避重试，支持 AbortSignal 与服务端 Retry-After */
 export async function retry(task, options = {}) {
   const {
     retries = 2,
@@ -125,6 +125,7 @@ export async function retry(task, options = {}) {
     maxDelay = 6000,
     signal,
     shouldRetry = () => true,
+    getDelay,
   } = options;
   let lastError;
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -136,7 +137,10 @@ export async function retry(task, options = {}) {
       if (attempt === retries || error?.name === 'AbortError' || !shouldRetry(error, attempt)) {
         throw error;
       }
-      const delay = Math.min(maxDelay, baseDelay * 2 ** attempt) + Math.random() * 200;
+      const customDelay = typeof getDelay === 'function' ? Number(getDelay(error, attempt)) : NaN;
+      const delay = Number.isFinite(customDelay) && customDelay > 0
+        ? customDelay
+        : Math.min(maxDelay, baseDelay * 2 ** attempt) + Math.random() * 200;
       await new Promise((resolve) => {
         const timer = setTimeout(resolve, delay);
         signal?.addEventListener(
@@ -151,6 +155,121 @@ export async function retry(task, options = {}) {
     }
   }
   throw lastError;
+}
+
+/**
+ * 每秒最大请求数限流器（固定 1 秒窗口，超限排入 FIFO 队列，进入下一秒后依次放行）。
+ * rps <= 0 表示不限制。支持 AbortSignal：排队中取消会立刻出队并拒绝。
+ */
+export function createRateLimiter({ now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout } = {}) {
+  let limit = 0;
+  let windowSecond = -1;
+  let countInWindow = 0;
+  let timer = 0;
+  const queue = [];
+
+  const clearScheduled = () => {
+    if (!timer) return;
+    clearTimer(timer);
+    timer = 0;
+  };
+
+  const pump = () => {
+    clearScheduled();
+    while (queue.length) {
+      const head = queue[0];
+      if (head.aborted) {
+        queue.shift();
+        continue;
+      }
+      if (limit <= 0) {
+        queue.shift();
+        head.release();
+        continue;
+      }
+      const currentMs = now();
+      const currentSecond = Math.floor(currentMs / 1000);
+      if (currentSecond !== windowSecond) {
+        windowSecond = currentSecond;
+        countInWindow = 0;
+      }
+      if (countInWindow < limit) {
+        countInWindow += 1;
+        queue.shift();
+        head.release();
+        continue;
+      }
+      const delay = Math.max(1, (currentSecond + 1) * 1000 - currentMs);
+      timer = setTimer(() => {
+        timer = 0;
+        pump();
+      }, delay);
+      break;
+    }
+  };
+
+  function setLimit(nextLimit) {
+    const num = Math.round(Number(nextLimit) || 0);
+    limit = num > 0 ? num : 0;
+    pump();
+  }
+
+  function acquire(signal) {
+    if (signal?.aborted) {
+      return Promise.reject(new DOMException('Aborted', 'AbortError'));
+    }
+    if (limit <= 0) {
+      return Promise.resolve();
+    }
+    const currentMs = now();
+    const currentSecond = Math.floor(currentMs / 1000);
+    if (currentSecond !== windowSecond) {
+      windowSecond = currentSecond;
+      countInWindow = 0;
+    }
+    if (queue.length === 0 && countInWindow < limit) {
+      countInWindow += 1;
+      return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+      const entry = {
+        aborted: false,
+        release() {
+          signal?.removeEventListener('abort', onAbort);
+          resolve();
+        },
+      };
+      const onAbort = () => {
+        if (entry.aborted) return;
+        entry.aborted = true;
+        const idx = queue.indexOf(entry);
+        if (idx >= 0) queue.splice(idx, 1);
+        if (queue.length === 0) clearScheduled();
+        reject(new DOMException('Aborted', 'AbortError'));
+      };
+      signal?.addEventListener('abort', onAbort, { once: true });
+      queue.push(entry);
+      pump();
+    });
+  }
+
+  function reset() {
+    clearScheduled();
+    windowSecond = -1;
+    countInWindow = 0;
+  }
+
+  return {
+    setLimit,
+    acquire,
+    reset,
+    get limit() {
+      return limit;
+    },
+    get pending() {
+      return queue.length;
+    },
+  };
 }
 
 /** 并发限制的执行器（保序返回） */

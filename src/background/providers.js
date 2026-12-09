@@ -7,13 +7,30 @@
 import { PROVIDER_KINDS, DEFAULT_MAX_TOKENS } from '../common/constants.js';
 
 export class ProviderError extends Error {
-  constructor(message, { code = 'provider_error', status = 0, detail = '' } = {}) {
+  constructor(message, { code = 'provider_error', status = 0, detail = '', retryAfterMs = 0 } = {}) {
     super(message);
     this.name = 'ProviderError';
     this.code = code;
     this.status = status;
     this.detail = detail;
+    this.retryAfterMs = retryAfterMs;
   }
+}
+
+function parseRetryAfterMs(header) {
+  if (!header) return 0;
+  const trimmed = String(header).trim();
+  if (!trimmed) return 0;
+  const seconds = Number(trimmed);
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return Math.min(30_000, Math.round(seconds * 1000));
+  }
+  const timestamp = Date.parse(trimmed);
+  if (Number.isFinite(timestamp)) {
+    const delta = timestamp - Date.now();
+    if (delta > 0) return Math.min(30_000, Math.round(delta));
+  }
+  return 0;
 }
 
 const DEFAULT_TIMEOUT = 90_000;
@@ -148,10 +165,12 @@ async function requestJson(url, { method = 'POST', headers, body, signal, timeou
   }
 
   if (!response.ok) {
+    const retryAfterMs = parseRetryAfterMs(response.headers?.get?.('retry-after'));
     throw new ProviderError(friendlyHttpMessage(response.status, extractErrorDetail(text, json)), {
       code: `http_${response.status}`,
       status: response.status,
       detail: text.slice(0, 500),
+      retryAfterMs,
     });
   }
   if (json === undefined) {
@@ -307,6 +326,23 @@ function fastModelProfile(provider, base, modelId) {
 }
 
 const unsupportedLowThinking = new Set();
+const nonStreamingMaxTokenCap = new Map();
+const NON_STREAMING_SAFE_MAX_TOKENS = 4096;
+
+function isMaxTokenLimitError(error) {
+  if (!(error instanceof ProviderError) || (error.status !== 400 && error.status !== 422)) return false;
+  const detail = String(error.detail || error.message || '');
+  return /non_streaming_token_limit|max_tokens|max_completion_tokens|maxOutputTokens/i.test(detail);
+}
+
+function parseSuggestedMaxTokens(detail) {
+  const text = String(detail || '');
+  const match = text.match(
+    /(?:<=|less than or equal to|at most|maximum(?: allowed| value| is| of)?|limit(?:ed)?(?: to| is)?|cannot exceed|exceeds(?: the)?(?: limit(?: of)?)?)\s*[:=]?\s*(\d{3,6})\b/i,
+  );
+  const parsed = match ? Number(match[1]) : 0;
+  return parsed >= 256 ? parsed : 0;
+}
 
 function heuristicLowThinking(provider, base, modelId) {
   const key = `${provider?.kind}|${base}|${modelId}`;
@@ -338,7 +374,17 @@ function heuristicLowThinking(provider, base, modelId) {
   return null;
 }
 
-export async function chat({ provider, model, messages, temperature, maxTokens, lowThinking = false, signal, timeout }) {
+export async function chat({
+  provider,
+  model,
+  messages,
+  temperature,
+  maxTokens,
+  lowThinking = false,
+  signal,
+  timeout,
+  _tokenFallbackDepth = 0,
+}) {
   if (!provider) throw new ProviderError('尚未配置 AI 供应商');
   const modelId = String(model || '').trim();
   if (!modelId) throw new ProviderError('尚未选择模型');
@@ -350,14 +396,25 @@ export async function chat({ provider, model, messages, temperature, maxTokens, 
   const base = normalizeBaseUrl(provider.baseUrl, provider.kind);
   const headers = buildHeaders(provider);
   const temp = typeof temperature === 'number' ? temperature : provider.temperature ?? 0.2;
-  const max = Math.max(256, Number(maxTokens || provider.maxTokens || DEFAULT_MAX_TOKENS));
+  const modelKey = `${provider?.kind}|${base}|${modelId}`;
+  const learnedCap = nonStreamingMaxTokenCap.get(modelKey);
+  const rawMax = maxTokens !== undefined ? maxTokens : provider.maxTokens;
+  const omitMaxTokens = (rawMax === 0 && !(learnedCap > 0)) || learnedCap === 0;
+  const effectiveRawMax = rawMax === 0 && learnedCap > 0 ? learnedCap : rawMax;
+  const max = omitMaxTokens ? 0 : Math.max(256, Number(effectiveRawMax ?? DEFAULT_MAX_TOKENS));
   const fastModel = fastModelProfile(provider, base, modelId);
   const lowProfile = !fastModel && lowThinking ? heuristicLowThinking(provider, base, modelId) : null;
   const activeProfile = fastModel || lowProfile;
   // Clamp only the outgoing request, never provider settings or the stored default.
-  const requestMax = fastModel
-    ? Math.min(Number.isFinite(max) ? Math.floor(max) : DEFAULT_MAX_TOKENS, fastModel.maxOutputTokens)
-    : max;
+  // maxTokens === 0 表示不传上限，从请求体中移除该字段。
+  let requestMax = omitMaxTokens
+    ? undefined
+    : fastModel
+      ? Math.min(Number.isFinite(max) ? Math.floor(max) : DEFAULT_MAX_TOKENS, fastModel.maxOutputTokens)
+      : max;
+  if (requestMax !== undefined && learnedCap > 0) {
+    requestMax = Math.min(requestMax, learnedCap);
+  }
   const system = String(messages?.system || '');
   const user = String(messages?.user || '');
   const requestTimeout = timeout || DEFAULT_TIMEOUT;
@@ -366,9 +423,45 @@ export async function chat({ provider, model, messages, temperature, maxTokens, 
     try {
       return await fn();
     } catch (error) {
+      // 非流式请求 max_tokens 超过服务端限制（如 non_streaming_token_limit）：
+      // 自动记忆并回落到服务端提示上限或安全上限（4096）重试；若仍超限则尝试省略 max_tokens。
+      if (_tokenFallbackDepth < 2 && isMaxTokenLimitError(error)) {
+        if (requestMax !== undefined) {
+          const suggested = parseSuggestedMaxTokens(error.detail);
+          const nextCap = suggested > 0 && suggested < requestMax
+            ? suggested
+            : requestMax > NON_STREAMING_SAFE_MAX_TOKENS
+              ? NON_STREAMING_SAFE_MAX_TOKENS
+              : 0;
+          if (nextCap > 0 && nextCap < requestMax) {
+            nonStreamingMaxTokenCap.set(modelKey, nextCap);
+            return chat({
+              provider, model, messages, temperature, maxTokens: nextCap, lowThinking, signal, timeout,
+              _tokenFallbackDepth: _tokenFallbackDepth + 1,
+            });
+          }
+          if (provider.kind !== 'anthropic') {
+            nonStreamingMaxTokenCap.set(modelKey, 0);
+            return chat({
+              provider, model, messages, temperature, maxTokens: 0, lowThinking, signal, timeout,
+              _tokenFallbackDepth: _tokenFallbackDepth + 1,
+            });
+          }
+        } else if (/non_streaming_token_limit/i.test(String(error.detail || ''))) {
+          // 即使已省略 max_tokens，若服务端默认上限仍触碰非流式限制，显式回落到 4096
+          nonStreamingMaxTokenCap.set(modelKey, NON_STREAMING_SAFE_MAX_TOKENS);
+          return chat({
+            provider, model, messages, temperature, maxTokens: NON_STREAMING_SAFE_MAX_TOKENS, lowThinking, signal, timeout,
+            _tokenFallbackDepth: _tokenFallbackDepth + 1,
+          });
+        }
+      }
       if (lowProfile && error instanceof ProviderError && (error.status === 400 || error.status === 422)) {
         unsupportedLowThinking.add(lowProfile.key);
-        return chat({ provider, model, messages, temperature, maxTokens, lowThinking: false, signal, timeout });
+        return chat({
+          provider, model, messages, temperature, maxTokens, lowThinking: false, signal, timeout,
+          _tokenFallbackDepth,
+        });
       }
       throw error;
     }
@@ -382,7 +475,7 @@ export async function chat({ provider, model, messages, temperature, maxTokens, 
         timeout: requestTimeout,
         body: {
           model: modelId,
-          max_tokens: requestMax,
+          ...(requestMax !== undefined ? { max_tokens: requestMax } : {}),
           temperature: activeProfile?.omitTemperature ? undefined : temp,
           ...activeProfile?.requestOptions,
           ...(system ? { system } : {}),
@@ -424,7 +517,7 @@ export async function chat({ provider, model, messages, temperature, maxTokens, 
           contents: [{ role: 'user', parts: [{ text: user }] }],
           generationConfig: {
             temperature: activeProfile?.omitTemperature ? undefined : temp,
-            maxOutputTokens: requestMax,
+            ...(requestMax !== undefined ? { maxOutputTokens: requestMax } : {}),
             ...(activeProfile?.thinkingConfig ? { thinkingConfig: activeProfile.thinkingConfig } : {}),
           },
           safetySettings: [
@@ -476,7 +569,11 @@ export async function chat({ provider, model, messages, temperature, maxTokens, 
         model: modelId,
         messages: openAiMessages,
         temperature: isReasoningModel || activeProfile?.omitTemperature ? undefined : temp,
-        ...(activeProfile?.completionTokens ? { max_completion_tokens: requestMax } : { max_tokens: requestMax }),
+        ...(requestMax !== undefined
+          ? activeProfile?.completionTokens
+            ? { max_completion_tokens: requestMax }
+            : { max_tokens: requestMax }
+          : {}),
         ...activeProfile?.requestOptions,
         stream: false,
       },
@@ -591,7 +688,7 @@ export async function testProvider(provider, model, { signal } = {}) {
       user: '{"items":[{"i":1,"t":"Hello, world!"}]}',
     },
     temperature: 0,
-    maxTokens: 512,
+    maxTokens: provider?.maxTokens === 0 ? 0 : 512,
     signal,
     timeout: 60_000,
   });

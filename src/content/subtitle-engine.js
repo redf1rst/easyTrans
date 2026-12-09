@@ -91,7 +91,7 @@ export class SubtitleScheduler {
     // A small bounded frontier lets a complete timeline drain in the
     // background without materializing a video's entire request queue.
     this.backgroundLimit = Math.max(this.concurrency * 2, Math.min(256, Number(backgroundLimit) || 72));
-    this.backgroundBatchMax = Math.max(this.batchSize, Math.min(24, Number(backgroundBatchMax) || 18));
+    this.backgroundBatchMax = Math.max(this.batchSize, Math.min(40, Number(backgroundBatchMax) || 18));
     this.generation = 0;
     this.cache = new Map();
     this.jobs = new Set();

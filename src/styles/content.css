@@ -28,6 +28,11 @@ html[data-qy-page] {
 
 /* ============================== 译文节点 ============================== */
 
+html[data-qy-page] .qy-src {
+  font: inherit;
+  color: inherit;
+}
+
 html[data-qy-page] .qy-tr {
   display: block !important;
   margin: 0.26em 0 0 !important;
@@ -38,9 +43,9 @@ html[data-qy-page] .qy-tr {
   text-decoration: none !important;
   font-family: inherit !important;
   font-size: 1em !important;
-  font-weight: inherit;
-  font-style: inherit;
-  line-height: 1.62 !important;
+  font-weight: inherit !important;
+  font-style: inherit !important;
+  line-height: 1.5 !important;
   text-align: inherit !important;
   text-indent: 0 !important;
   text-transform: none !important;
@@ -51,7 +56,7 @@ html[data-qy-page] .qy-tr {
   overflow-wrap: anywhere;
   unicode-bidi: plaintext;
   opacity: 0.92;
-  animation: qy-tr-in 0.3s cubic-bezier(0.2, 0, 0, 1) both;
+  animation: qy-tr-in 0.3s cubic-bezier(0.2, 0, 0, 1) backwards;
 }
 
 html[data-qy-page] h1 > .qy-tr,
@@ -101,7 +106,6 @@ html[data-qy-page] .qy-tr a {
     transform: translateY(3px);
   }
   to {
-    opacity: 0.92;
     transform: none;
   }
 }

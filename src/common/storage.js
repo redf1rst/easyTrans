@@ -61,8 +61,10 @@ export function normalizeProvider(raw = {}) {
     temperature:
       typeof raw.temperature === 'number' ? Math.min(2, Math.max(0, raw.temperature)) : 0.2,
     maxTokens:
-      typeof raw.maxTokens === 'number' && raw.maxTokens > 0
-        ? Math.min(DEFAULT_MAX_TOKENS, Math.round(raw.maxTokens))
+      typeof raw.maxTokens === 'number' && Number.isFinite(raw.maxTokens) && raw.maxTokens >= 0
+        ? raw.maxTokens === 0
+          ? 0
+          : Math.min(DEFAULT_MAX_TOKENS, Math.round(raw.maxTokens))
         : DEFAULT_MAX_TOKENS,
     enabled: raw.enabled !== false,
     presetId: raw.presetId || preset?.id || '',
@@ -126,8 +128,12 @@ export function normalizeConfig(raw) {
 
   const settings = deepMerge(base.settings, raw.settings || {});
   settings.batchChars = Math.min(8000, Math.max(600, Number(settings.batchChars) || DEFAULT_SETTINGS.batchChars));
-  settings.batchItems = Math.min(60, Math.max(1, Number(settings.batchItems) || 16));
+  settings.batchItems = Math.min(60, Math.max(1, Number(settings.batchItems) || DEFAULT_SETTINGS.batchItems));
   settings.concurrency = Math.min(8, Math.max(1, Number(settings.concurrency) || DEFAULT_SETTINGS.concurrency));
+  const rawRps = Number(settings.requestsPerSecond);
+  settings.requestsPerSecond = Number.isFinite(rawRps) && rawRps > 0
+    ? Math.min(60, Math.round(rawRps))
+    : 0;
   settings.uiTheme = ['auto', 'light', 'dark'].includes(settings.uiTheme)
     ? settings.uiTheme
     : 'auto';
@@ -146,6 +152,7 @@ export function normalizeConfig(raw) {
   settings.subtitle.opacity = Math.min(1, Math.max(0.3, Number(settings.subtitle.opacity) || 0.92));
   settings.subtitle.position = settings.subtitle.position === 'top' ? 'top' : 'bottom';
   settings.subtitle.concurrency = Math.min(12, Math.max(1, Math.round(Number(settings.subtitle.concurrency) || 6)));
+  settings.subtitle.batchItems = Math.min(40, Math.max(1, Math.round(Number(settings.subtitle.batchItems) || DEFAULT_SETTINGS.subtitle.batchItems)));
   settings.subtitle.downloadTranslation = settings.subtitle.downloadTranslation !== false;
   settings.subtitle.downloadMerged = settings.subtitle.downloadMerged !== false;
   settings.subtitle.sites =

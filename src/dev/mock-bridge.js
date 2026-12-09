@@ -236,7 +236,7 @@
     lastError: null,
     getURL: (path) => `/${String(path || '').replace(/^\/+/, '')}`,
     getManifest: () => ({
-      version: '1.7.1',
+      version: '1.7.2',
       name: '轻译',
       manifest_version: 3,
       commands: {},

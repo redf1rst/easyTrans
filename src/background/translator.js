@@ -8,12 +8,17 @@ import { getConfig, saveConfig } from '../common/storage.js';
 import { normalizeSubtitleContext } from '../common/subtitle-context.js';
 import { composeMessages, parseTranslations } from '../common/prompt.js';
 import { shouldSkipText, languageName } from '../common/lang.js';
-import { createLimiter, normalizeWhitespace, retry } from '../common/utils.js';
+import { createLimiter, createRateLimiter, normalizeWhitespace, retry } from '../common/utils.js';
 import { chat, ProviderError } from './providers.js';
 import { translationCache, cacheKey, persistCacheDebounced } from './cache.js';
 import { appendErrorLog, errorInfo } from '../common/error-log.js';
 
 const MAX_PART_CHARS = 3500;
+const requestRateLimiter = createRateLimiter();
+
+export function resetRateLimiter() {
+  requestRateLimiter.reset();
+}
 
 export function resolveEngine(config, { providerId, modelId } = {}) {
   const targetProviderId = providerId || config.settings.providerId;
@@ -225,17 +230,22 @@ export async function translateItems({
   }
 
   const settings = config.settings;
+  requestRateLimiter.setLimit(settings.requestsPerSecond || 0);
   const isSubtitle = items.some((item) => item?.subtitle != null);
-  // Subtitles honor the same configured character budget as page translation;
-  // the subtitle lane only gets its own concurrency.
-  const batches = splitBatches(parts, settings.batchItems, settings.batchChars);
+  // Subtitles honor the same configured character budget as page translation,
+  // with dedicated subtitle batch size and concurrency settings.
+  const effectiveBatchItems = isSubtitle
+    ? Math.min(40, Math.max(1, Number(settings.subtitle?.batchItems) || 8))
+    : settings.batchItems;
+  const batches = splitBatches(parts, effectiveBatchItems, settings.batchChars);
   const limit = createLimiter(
     isSubtitle
       ? Math.min(12, Math.max(1, Number(settings.subtitle?.concurrency) || 6))
       : settings.concurrency,
   );
   const batchErrors = [];
-  const maxTokens = Math.max(engine.provider.maxTokens || DEFAULT_MAX_TOKENS, 1024);
+  const rawMaxTokens = engine.provider.maxTokens;
+  const maxTokens = rawMaxTokens === 0 ? 0 : Math.max(rawMaxTokens || DEFAULT_MAX_TOKENS, 1024);
 
   // Record the first few distinct failures of this request into the local log.
   // Client-side aborts are expected noise and are never logged.
@@ -270,8 +280,9 @@ export async function translateItems({
 
     const askChat = async (payload) =>
       retry(
-        () =>
-          chat({
+        async () => {
+          await requestRateLimiter.acquire(signal);
+          return chat({
             provider: engine.provider,
             model: engine.modelId,
             temperature: engine.provider.temperature,
@@ -279,8 +290,20 @@ export async function translateItems({
             lowThinking: true,
             signal,
             ...payload,
-          }),
-        { retries: 1, baseDelay: 800, shouldRetry: shouldRetryError, signal },
+          });
+        },
+        {
+          retries: 2,
+          baseDelay: 1000,
+          maxDelay: 8000,
+          shouldRetry: shouldRetryError,
+          getDelay: (error, attempt) => {
+            if (error?.retryAfterMs > 0) return error.retryAfterMs;
+            if (error?.status === 429) return Math.min(10_000, 1500 * 2 ** attempt) + Math.random() * 400;
+            return NaN;
+          },
+          signal,
+        },
       );
 
     // 子集补译：把缺失条目作为一小批重新请求，命中率远高于逐条
@@ -300,7 +323,10 @@ export async function translateItems({
           })),
           providerId: engine.provider.id,
         });
-        const response = await askChat({ messages: subsetMessages, maxTokens: Math.min(maxTokens, 4096) });
+        const response = await askChat({
+          messages: subsetMessages,
+          maxTokens: maxTokens === 0 ? 0 : Math.min(maxTokens, 4096),
+        });
         return parseTranslations(response.text, indices.map((index) => batch[index].text));
       } catch (error) {
         if (error?.name !== 'AbortError') logFailure(error);
@@ -316,7 +342,7 @@ export async function translateItems({
             system: `You are a professional translator. Translate the user's text into ${languageName(target)}. Output the translation only — no quotes, no numbering, no explanations.`,
             user: batch[index].text,
           },
-          maxTokens: 2048,
+          maxTokens: maxTokens === 0 ? 0 : 2048,
         });
         const text = String(response?.text || '').trim().replace(/^["'“”]|["'“”]$/g, '').trim();
         return text || null;

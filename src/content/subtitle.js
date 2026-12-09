@@ -223,12 +223,17 @@ export function initSubtitleTranslation({
     destroyed: false,
   };
 
+  const resolveSubtitleBatchSize = (config) =>
+    Math.min(40, Math.max(1, Math.round(Number(config?.settings?.subtitle?.batchItems) || DEFAULT_SETTINGS.subtitle.batchItems)));
+
+  const initialBatchSize = resolveSubtitleBatchSize(api.getConfig?.());
   const scheduler = new SubtitleScheduler({
     concurrency: Math.min(12, Math.max(1, Number(api.getConfig?.()?.settings?.subtitle?.concurrency) || 6)),
     // Wider lanes than the engine defaults: subtitles are short, so larger
     // batches amortize request overhead while near cues stay responsive.
-    batchSize: 8,
-    nearBatchSize: 3,
+    batchSize: initialBatchSize,
+    nearBatchSize: Math.min(3, initialBatchSize),
+    backgroundBatchMax: Math.max(18, Math.min(40, initialBatchSize)),
     translate: (texts, options) => api.translateTexts?.(texts, {
       targetLang: options.targetLang,
       sourceLang: options.sourceLang,
@@ -252,13 +257,19 @@ export function initSubtitleTranslation({
     const config = currentConfig();
     const settings = config?.settings || {};
     return JSON.stringify([settings.targetLang, settings.sourceLang, settings.providerId,
-      settings.modelId, settings.subtitle?.concurrency, config?.providers, config?.prompt, config?.glossary]);
+      settings.modelId, settings.subtitle?.concurrency, settings.subtitle?.batchItems,
+      settings.requestsPerSecond, config?.providers, config?.prompt, config?.glossary]);
   }
 
   function resetScheduler() {
     state.configKey = translationConfigKey();
-    const configured = Number(currentConfig()?.settings?.subtitle?.concurrency) || 6;
+    const config = currentConfig();
+    const configured = Number(config?.settings?.subtitle?.concurrency) || 6;
     scheduler.concurrency = Math.min(12, Math.max(1, Math.round(configured)));
+    const batchSize = resolveSubtitleBatchSize(config);
+    scheduler.batchSize = batchSize;
+    scheduler.nearBatchSize = Math.min(3, batchSize);
+    scheduler.backgroundBatchMax = Math.max(batchSize, Math.min(40, Math.max(18, batchSize)));
     scheduler.reset({ targetLang: targetLang(), sourceLang: state.cueLanguage || 'auto',
       cacheKey: `${state.videoKey}|${state.trackKey}|${state.configKey}` });
   }
@@ -411,7 +422,8 @@ export function initSubtitleTranslation({
 
   function pickStage(video) {
     if (state.platform === 'youtube') {
-      return querySafe('#movie_player') || querySafe('.html5-video-player') || video?.parentElement || null;
+      return (/^\/shorts(?:\/|$)/.test(location.pathname || '') && querySafe('#shorts-player')) ||
+        querySafe('#movie_player') || querySafe('.html5-video-player') || video?.parentElement || null;
     }
     if (state.platform === 'bilibili') {
       return (
@@ -1190,6 +1202,7 @@ export function initSubtitleTranslation({
     if (typeof result.native === 'boolean') state.bridgeNative = result.native;
     if (typeof result.pending === 'boolean') state.bridgePending = result.pending;
     if (typeof result.off === 'boolean') state.bridgeOff = result.off;
+    else if (typeof result.trackKey === 'string') state.bridgeOff = result.trackKey.endsWith(':off');
     if (Array.isArray(result.tracks)) {
       state.bridgeTracks = result.tracks;
       state.bridgeSnapshotReceived = true;
@@ -1203,14 +1216,14 @@ export function initSubtitleTranslation({
       resetScheduler();
       clearCaption();
     }
-    const cues = normalizeCues(result.cues);
-    if (!cues.length && state.platform === 'bilibili' && typeof result.trackUrl === 'string' && /^https?:\/\//i.test(result.trackUrl) && api.fetchText) {
+    const cues = state.bridgeOff ? [] : normalizeCues(result.cues);
+    if (!state.bridgeOff && !cues.length && state.platform === 'bilibili' && typeof result.trackUrl === 'string' && /^https?:\/\//i.test(result.trackUrl) && api.fetchText) {
       const targetUrl = result.trackUrl;
       const targetTrackKey = result.trackKey || state.trackKey;
       const targetMediaKey = result.mediaKey || state.mediaKey;
       const epoch = state.loadToken;
       api.fetchText(targetUrl, { Referer: location.href }).then((raw) => {
-        if (epoch !== state.loadToken || !state.enabled || state.destroyed) return;
+        if (epoch !== state.loadToken || !state.enabled || state.destroyed || state.bridgeOff) return;
         if (state.trackKey !== targetTrackKey || state.mediaKey !== targetMediaKey || state.cues.length) return;
         try {
           const parsed = JSON.parse(raw);
@@ -1282,7 +1295,10 @@ export function initSubtitleTranslation({
       );
       return matches.length === 1 ? matches[0] : null;
     }
-    return eligible.length === 1 ? eligible[0] : null;
+    const showing = eligible.filter((track) => track.mode === 'showing');
+    if (showing.length === 1) return showing[0];
+    if (!showing.length && eligible.length === 1) return eligible[0];
+    return null;
   }
 
   function syncNativeTimeline() {
@@ -1343,6 +1359,8 @@ export function initSubtitleTranslation({
       state.cueLanguage = '';
       state.trackKey = '';
       state.mediaKey = '';
+      state.bridgeOff = false;
+      state.bridgePending = false;
       state.nativeTrack = null;
       state.nativeSnapshot = null;
       state.mode = 'live';
@@ -1616,6 +1634,10 @@ export function initSubtitleTranslation({
 
   function renderAtCurrent() {
     if (!state.enabled || state.mode !== 'timeline') return;
+    if (isNativeCaptionSwitchOff()) {
+      if (state.text || state.translation) clearCaption();
+      return;
+    }
     const time = Number(state.video?.currentTime) || 0;
     scheduler.advance(time, state.video?.playbackRate);
     const active = activeCuesAt(state.cues, time);
@@ -1673,7 +1695,7 @@ export function initSubtitleTranslation({
         if (epoch !== state.loadToken || !state.enabled || !result || result.pageKey !== pageKey()) return;
         if (result.trackKey !== state.trackKey || result.mediaKey !== state.mediaKey) {
           acceptTimeline({ ...result, cues: null });
-          void loadTimeline({ reset: false });
+          if (!result.off) void loadTimeline({ reset: false });
         }
       });
     }
@@ -1693,18 +1715,67 @@ export function initSubtitleTranslation({
 
   /* -------------------- Live captions: latest text wins -------------------- */
 
+  function isNativeCaptionSwitchOff() {
+    if (state.bridgeOff) return true;
+    if (state.platform === 'youtube') {
+      const player = state.stage ||
+        (/^\/shorts(?:\/|$)/.test(location.pathname || '') && querySafe('#shorts-player')) ||
+        querySafe('#movie_player');
+      const button = player?.querySelector?.('.ytp-subtitles-button[aria-pressed]') ||
+        querySafe('.ytp-subtitles-button[aria-pressed]');
+      if (button?.getAttribute('aria-pressed') === 'false') return true;
+    } else if (state.platform === 'bilibili') {
+      const active = querySafe(
+        '.bpx-player-ctrl-subtitle-language-item.bpx-state-active, ' +
+        '.bpx-player-ctrl-subtitle-language-item[aria-selected="true"], ' +
+        '[data-lan].bpx-state-active',
+      );
+      if (active) {
+        const lan = active.getAttribute('data-lan') || active.getAttribute('data-language') ||
+          active.querySelector?.('[data-lan]')?.getAttribute('data-lan') || '';
+        const label = normalizeWhitespace(active.textContent || '');
+        if (/^(off|close|none|-1)$/i.test(lan) || /^(关闭|关闭字幕|不显示|off)$/i.test(label)) return true;
+      } else {
+        const closeActive = querySafe(
+          '.bpx-player-ctrl-subtitle-close-switch.bpx-state-active, ' +
+          '.bpx-player-ctrl-subtitle-close-switch[aria-selected="true"]',
+        );
+        let menuCount = 0;
+        try { menuCount = document.querySelectorAll('.bpx-player-ctrl-subtitle-language-item').length; } catch { /* ignore */ }
+        if (closeActive || menuCount > 0) return true;
+      }
+    }
+    return false;
+  }
+
+  function isNativeCaptionNodeVisible(node) {
+    if (!node?.getClientRects?.().length || node.closest('[hidden], [aria-hidden="true"]')) return false;
+    const nativeHideStyle = document.getElementById(STYLE_ID);
+    const wasDisabled = nativeHideStyle?.disabled;
+    if (nativeHideStyle) nativeHideStyle.disabled = true;
+    let visible;
+    try {
+      const style = getComputedStyle(node);
+      visible = style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0;
+    } finally {
+      if (nativeHideStyle) nativeHideStyle.disabled = wasDisabled;
+    }
+    return visible;
+  }
+
   function readLiveText() {
+    if (isNativeCaptionSwitchOff()) return '';
     if (state.platform === 'youtube') {
       const container = querySafe(YT_CONTAINER);
       if (!container || container.closest('[hidden], [aria-hidden="true"]')) return '';
       const rows = [...container.querySelectorAll('.caption-visual-line')];
       const nodes = rows.length ? rows : [...container.querySelectorAll(YT_SEGMENT)];
-      return [...new Set(nodes.filter((node) => node.getClientRects().length)
+      return [...new Set(nodes.filter(isNativeCaptionNodeVisible)
         .map((node) => normalizeSubtitleText(node.textContent)).filter(Boolean))].join(' ');
     }
     if (state.platform === 'bilibili') {
       for (const selector of BILI_TEXT_SELECTORS) {
-        const nodes = [...document.querySelectorAll(selector)].filter((node) => node.getClientRects().length);
+        const nodes = [...document.querySelectorAll(selector)].filter(isNativeCaptionNodeVisible);
         const text = [...new Set(nodes.map((node) => normalizeSubtitleText(node.textContent)).filter(Boolean))].join(' ');
         if (text) return text;
       }
@@ -1714,20 +1785,8 @@ export function initSubtitleTranslation({
     for (const selector of selectors) {
       let nodes = [];
       try { nodes = [...(state.stage || document).querySelectorAll(selector)]; } catch { nodes = []; }
-      const text = nodes.filter((node) => {
-        if (!node.getClientRects().length || node.closest('[hidden], [aria-hidden="true"]')) return false;
-        const nativeHideStyle = document.getElementById(STYLE_ID);
-        const wasDisabled = nativeHideStyle?.disabled;
-        if (nativeHideStyle) nativeHideStyle.disabled = true;
-        let visible;
-        try {
-          const style = getComputedStyle(node);
-          visible = style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0;
-        } finally {
-          if (nativeHideStyle) nativeHideStyle.disabled = wasDisabled;
-        }
-        return visible;
-      }).map((node) => normalizeSubtitleText(node.innerText || node.textContent)).filter(Boolean).join(' ');
+      const text = nodes.filter(isNativeCaptionNodeVisible)
+        .map((node) => normalizeSubtitleText(node.innerText || node.textContent)).filter(Boolean).join(' ');
       if (text) return text;
     }
     const track = state.nativeTrack || selectedNativeTrack(state.video);

@@ -261,10 +261,10 @@ function paintEditor(page, ctx) {
                   <div class="qy-input-group num-field">
                     <input class="qy-input" type="number" data-draft="maxTokens" value="${escape(
                       String(draft.maxTokens),
-                    )}" min="256" max="${DEFAULT_MAX_TOKENS}" step="256" aria-label="单次响应上限" />
+                    )}" min="0" max="${DEFAULT_MAX_TOKENS}" step="256" aria-label="单次响应上限" />
                     <span class="qy-input-group__addon">tokens</span>
                   </div>
-                  <div class="qy-hint">单次响应的最大长度</div>
+                  <div class="qy-hint">单次响应的最大长度；设为 0 则不设置并从请求体中省略</div>
                 </div>
               </div>
               <div class="sub-label">自定义请求头 <span class="qy-faint">可留空</span></div>
@@ -735,12 +735,16 @@ async function saveDraft(page, ctx) {
     return;
   }
 
+  const parsedMaxTokens = Number(local.draft.maxTokens);
+  const resolvedMaxTokens = Number.isFinite(parsedMaxTokens) && parsedMaxTokens === 0
+    ? 0
+    : Math.min(DEFAULT_MAX_TOKENS, Math.max(256, Math.round(parsedMaxTokens || DEFAULT_MAX_TOKENS)));
   const provider = normalizeProvider({
     ...local.draft,
     name,
     baseUrl,
     temperature: Math.min(2, Math.max(0, Number(local.draft.temperature) || 0.2)),
-    maxTokens: Math.min(DEFAULT_MAX_TOKENS, Math.max(256, Math.round(Number(local.draft.maxTokens) || DEFAULT_MAX_TOKENS))),
+    maxTokens: resolvedMaxTokens,
     updatedAt: Date.now(),
   });
 

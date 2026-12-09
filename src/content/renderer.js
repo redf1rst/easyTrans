@@ -9,7 +9,7 @@
  * 样式全部由 src/styles/content.css 提供（以 USER origin 注入，页面样式难以覆盖）。
  */
 
-import { blendOver, parseColor, readableInkFor } from '../common/color.js';
+import { adjustReadableColor, blendOver, parseColor } from '../common/color.js';
 
 /** 失败信息标准化（渲染器保持无额外依赖，便于单独注入测试） */
 function describeError(error = {}) {
@@ -30,21 +30,37 @@ const SOURCE_CLASS = 'qy-src';
 
 /**
  * 站点自带的浅色文字（如 Hacker News 的 #828282）会被译文继承，
- * 看起来「发灰、看不清」。这里推算实际背景色，对比度不足时改用墨色。
+ * 看起来「发灰、看不清」。这里推算实际背景色，对比度不足时适度加深/提亮。
+ * 若中间祖先存在无法精确算色的实底背景图/渐变（非透明叠层），则放弃改写，避免把亮字误改成黑字。
  */
+function hasOpaqueBackgroundImage(bgImage) {
+  if (!bgImage || bgImage === 'none') return false;
+  if (/\burl\(/i.test(bgImage)) return true;
+  // 含低透明度 rgba(..., 0.0x / 0.1x) 的玻璃拟态叠层不算实底背景图，继续往下找真实底色
+  const alphaMatches = [...bgImage.matchAll(/rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*([0-9.]+)\s*\)/gi)];
+  if (alphaMatches.length && alphaMatches.every((m) => Number(m[1]) <= 0.25)) return false;
+  return /gradient\(/i.test(bgImage);
+}
+
 function effectiveBackground(el) {
   const layers = [];
   let node = el;
   while (node && node.nodeType === 1 && layers.length < 24) {
-    let bg = null;
+    let cs = null;
     try {
-      bg = parseColor(getComputedStyle(node).backgroundColor);
+      cs = getComputedStyle(node);
     } catch {
-      bg = null;
+      cs = null;
     }
-    if (bg && bg.a > 0.02) {
-      layers.push(bg);
-      if (bg.a >= 0.98) break;
+    if (cs) {
+      const bg = parseColor(cs.backgroundColor);
+      if (bg && bg.a > 0.02) {
+        layers.push(bg);
+        if (bg.a >= 0.98) break;
+      }
+      if (hasOpaqueBackgroundImage(cs.backgroundImage)) {
+        return null;
+      }
     }
     node = node.parentElement;
   }
@@ -55,10 +71,13 @@ function effectiveBackground(el) {
 
 function applyReadableColor(node, el) {
   try {
+    node.style.removeProperty('color');
+    const bg = effectiveBackground(el);
+    if (!bg) return;
     const fg = parseColor(getComputedStyle(node).color);
     if (!fg) return;
-    const ink = readableInkFor(fg, effectiveBackground(el));
-    if (ink) node.style.color = ink;
+    const adjusted = adjustReadableColor(fg, bg);
+    if (adjusted) node.style.color = adjusted;
   } catch {
     /* getComputedStyle 失败时保持原样 */
   }

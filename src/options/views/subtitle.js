@@ -92,13 +92,24 @@ export function render(root, ctx) {
           }) +
           ui.fieldRow({
             label: '字幕并发',
-            hint: '独立于网页翻译并发（1–12 个）',
+            hint: '独立于网页翻译并发（1–12 个），仍受全局每秒最大请求数约束',
             control: ui.numField({
               name: 'subtitle-concurrency',
               value: subtitle.concurrency ?? 6,
               min: 1,
               max: 12,
               unit: '个',
+            }),
+          }) +
+          ui.fieldRow({
+            label: '每批数量',
+            hint: '单次字幕请求打包的条数（1–40 条，越大请求越少）',
+            control: ui.numField({
+              name: 'subtitle-batch-items',
+              value: subtitle.batchItems ?? 8,
+              min: 1,
+              max: 40,
+              unit: '条',
             }),
           }) +
           ui.toggle({
@@ -169,6 +180,14 @@ export function render(root, ctx) {
     const next = Number.isFinite(num) ? Math.min(12, Math.max(1, num)) : 6;
     if (input) input.value = next;
     await ctx.save({ settings: { subtitle: { concurrency: next } } });
+  });
+
+  ui.bindNum(root, 'subtitle-batch-items', async (value) => {
+    const input = root.querySelector('[data-num="subtitle-batch-items"]');
+    const num = Math.round(Number(value));
+    const next = Number.isFinite(num) ? Math.min(40, Math.max(1, num)) : 8;
+    if (input) input.value = next;
+    await ctx.save({ settings: { subtitle: { batchItems: next } } });
   });
 
   const syncDownloadMergedState = (enabled) => {

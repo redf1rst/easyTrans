@@ -460,8 +460,15 @@ export function prefersInlineUnit(el, text) {
     if (display.startsWith('inline')) return true;
     const parent = el.parentElement;
     if (parent) {
-      const parentDisplay = getComputedStyle(parent).display || '';
-      if (parentDisplay.includes('flex') || parentDisplay.includes('grid')) return true;
+      const parentStyle = getComputedStyle(parent);
+      const parentDisplay = parentStyle.display || '';
+      if (parentDisplay.includes('grid')) return true;
+      if (parentDisplay.includes('flex')) {
+        const dir = parentStyle.flexDirection || '';
+        // 纵向 flex-column 容器（如 React Native Web / Tailwind 卡片与列表项）的条目按块级排版，
+        // 避免同列表内短条目行内、长条目换行导致样式割裂
+        if (dir !== 'column' && dir !== 'column-reverse') return true;
+      }
     }
   } catch {
     /* ignore */

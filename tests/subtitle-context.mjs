@@ -483,7 +483,7 @@ test('translator isolates same text across contexts, deduplicates equivalent con
 
 test('translator preserves per-item contexts and original ids through regular batch splitting', async t => {
   const input = Array.from({ length: 5 }, (_, i) => contextualItem(`id-${i}`, `Source sentence ${i}`, [`Before ${i}`], [`After ${i}`]));
-  const { calls } = mockTranslator(t, items => completion(translated(items)), { batchItems: 2 });
+  const { calls } = mockTranslator(t, items => completion(translated(items)), { subtitle: { batchItems: 2 } });
   const result = await translateItems({ items: input, targetLang: 'zh-CN' });
   assert.deepEqual(calls.map(call => call.items.length), [2, 2, 1]);
   assert.deepEqual(calls.flatMap(call => call.items.map(({ t, context }) => ({ t, context }))),

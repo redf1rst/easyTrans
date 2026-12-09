@@ -7,7 +7,7 @@ export const BRAND = {
   name: '轻译',
   nameEn: 'easyTrans',
   slogan: '轻一点，读懂全世界',
-  version: '1.7.1',
+  version: '1.7.2',
   homepage: '',
 };
 
@@ -350,8 +350,9 @@ export const DEFAULT_SETTINGS = {
   autoTranslateSites: [],
   neverSites: [],
   batchChars: 6400,
-  batchItems: 16,
+  batchItems: 10,
   concurrency: 5,
+  requestsPerSecond: 0,
   uiTheme: 'auto',
   motion: true,
   widget: {
@@ -373,6 +374,7 @@ export const DEFAULT_SETTINGS = {
     opacity: 0.92,
     position: 'bottom',
     concurrency: 6,
+    batchItems: 8,
     downloadTranslation: true,
     downloadMerged: true,
     sites: {},

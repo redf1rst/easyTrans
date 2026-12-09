@@ -521,6 +521,9 @@
 
   function player() {
     try {
+      if (/^\/shorts(?:\/|$)/.test(location.pathname || '')) {
+        return document.querySelector('#shorts-player') || document.querySelector('#movie_player');
+      }
       return document.querySelector('#movie_player');
     } catch {
       return null;
@@ -780,13 +783,16 @@
     try {
       const currentPlayer = player();
       const currentId = currentPlayer?.getVideoData?.()?.video_id;
-      if (!currentId || currentId === context.videoId) {
+      if (currentPlayer && (!currentId || currentId === context.videoId)) {
         selected = currentPlayer?.getOption?.('captions', 'track') || null;
         const on = currentPlayer?.isSubtitlesOn?.();
-        const button = document.querySelector('.ytp-subtitles-button[aria-pressed]');
-        off = on === false || button?.getAttribute('aria-pressed') === 'false';
-        enabled = on === true || button?.getAttribute('aria-pressed') === 'true';
-        if (!selected?.languageCode && !selected?.baseUrl) {
+        const button = typeof currentPlayer.querySelector === 'function'
+          ? currentPlayer.querySelector('.ytp-subtitles-button[aria-pressed]')
+          : document.querySelector('.ytp-subtitles-button[aria-pressed]');
+        const pressed = button?.getAttribute('aria-pressed');
+        off = on === false || pressed === 'false';
+        enabled = on === true || pressed === 'true';
+        if (enabled && !selected?.languageCode && !selected?.baseUrl) {
           const list = currentPlayer?.getOption?.('captions', 'tracklist');
           selected = Array.isArray(list) ? list.find((track) => track?.isSelected || track?.selected) : null;
         }
@@ -818,12 +824,15 @@
       const track = ytDescriptor({ ...metadata, ...selected }, selectedUrl?.href || metadata?.baseUrl, target);
       if (track) return { ...track, explicit: true };
     }
-    if (state.selection?.provider === 'youtube' && (!state.selection.off || !enabled)) return state.selection;
-    if (state.selection?.off && !enabled) return state.selection;
+    if (!enabled) {
+      if (state.selection?.provider === 'youtube') return state.selection;
+      return { provider: 'youtube', trackKey: 'youtube:pending', language: '', pending: true };
+    }
+    if (state.selection?.provider === 'youtube' && !state.selection.off) return state.selection;
     if (state.observed?.provider === 'youtube') return { ...state.observed, explicit: false };
     const fallback = tracks.find((track) => track?.isSelected || track?.selected) ||
       tracks.find((track) => track.kind !== 'asr') || tracks[0];
-    return ytDescriptor(fallback) || { trackKey: 'youtube:pending', language: '', pending: true };
+    return ytDescriptor(fallback) || { provider: 'youtube', trackKey: 'youtube:pending', language: '', pending: true };
   }
 
   function biliUrlKey(value) {
@@ -894,6 +903,16 @@
       if (/^(off|close|none|-1)$/i.test(language) || /^(关闭|关闭字幕|不显示|off)$/i.test(label)) {
         return { provider: 'bilibili', trackKey: 'bilibili:off', language: '', off: true, explicit: true };
       }
+      if (!active) {
+        const closeActive = document.querySelector(
+          '.bpx-player-ctrl-subtitle-close-switch.bpx-state-active, ' +
+          '.bpx-player-ctrl-subtitle-close-switch[aria-selected="true"]',
+        );
+        const menuItems = document.querySelectorAll?.('.bpx-player-ctrl-subtitle-language-item');
+        if (closeActive || (menuItems && menuItems.length > 0)) {
+          return { provider: 'bilibili', trackKey: 'bilibili:off', language: '', off: true, explicit: true };
+        }
+      }
     } catch {
       // A missing menu is common until the native subtitle menu is opened.
     }
@@ -921,9 +940,7 @@
       const observed = tracks.find((track) => track.trackKey === state.observed.trackKey);
       if (observed) return { ...observed, explicit: false };
     }
-    return tracks.find((track) => /^ai-zh/i.test(track.language)) ||
-      tracks.find((track) => /^zh/i.test(track.language)) || tracks[0] ||
-      { trackKey: 'bilibili:pending', language: '', pending: true };
+    return { provider: 'bilibili', trackKey: 'bilibili:pending', language: '', pending: true };
   }
 
   function payload(context, cues = null, native = false) {
@@ -933,6 +950,7 @@
       language: context.track?.language || '',
       mediaKey: context.mediaKey,
       trackKey: context.track?.trackKey || '',
+      off: Boolean(context.track?.off),
       ...(context.provider === 'bilibili' && context.track?.url && !context.track?.off ? { trackUrl: context.track.url } : {}),
       pageKey: context.pageKey,
       ...(context.videoKey ? { videoKey: context.videoKey, videoIndex: context.videoIndex, native: Boolean(native && cues) } : {}),
@@ -1583,6 +1601,8 @@
     if (record.type === 'platform-body' && !current(record.context)) return;
     const cues = parsePayload(value);
     if (!cues || !current(record.context, false)) return;
+    if (record.type === 'youtube' && state.context.track.pending && !state.context.track.explicit) return;
+    if (record.type === 'bili-body' && state.context.track.pending && !state.context.track.explicit) return;
     const track = record.type === 'youtube' ? ytTrackForUrl(record.url, state.context) :
       record.type === 'platform-body' ? platformTrackForUrl(record.url, state.context) :
       biliTrackForUrl(record.url, state.context);
@@ -1706,7 +1726,9 @@
     }
     const cached = state.cache.get(context.track.trackKey);
     if (cached?.cues) return payload(context, cached.cues, cached.native);
-    if (!context.mediaKey || context.track.off || context.provider === 'none') return payload(context);
+    if (!context.mediaKey || context.track.off || (context.track.pending && !context.track.explicit) || context.provider === 'none') {
+      return payload(context);
+    }
     const key = contextKey(context);
     if (state.flight?.key === key) return state.flight.promise;
     if (Date.now() - (state.attempts.get(key) || 0) < RETRY_MS) return payload(context);
@@ -1739,7 +1761,9 @@
     Promise.resolve().then(() => {
       state.scheduled = false;
       const context = refreshContext();
-      if (context.track.url && !context.track.off) loadCurrent().catch(() => {});
+      if ((context.track.url || (context.provider === 'bilibili' && context.track.explicit)) && !context.track.off) {
+        loadCurrent().catch(() => {});
+      }
     });
   }
 

@@ -9,7 +9,7 @@ export function orderUnits(units) {
 
 export function createScheduler({
   translate,
-  batchItems = 16,
+  batchItems = 10,
   batchChars = 6400,
   concurrency = 5,
   onBatchStart = () => {},

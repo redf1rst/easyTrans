@@ -1,7 +1,7 @@
 {
   "name": "easytrans",
   "private": true,
-  "version": "1.7.1",
+  "version": "1.7.2",
   "description": "轻译 (easyTrans) — 轻量沉浸式翻译浏览器扩展（零构建）",
   "type": "module",
   "scripts": {

@@ -90,6 +90,41 @@ export function pickReadableInk(background) {
     : '#141413';
 }
 
+/**
+ * 按原色相微调亮度以达到可读对比度：
+ * - 若原色与背景对比度极低（例如浅底上的纯白字 < 1.5），或透明度极低，直接回退到高对比墨色；
+ * - 否则在原色与目标墨色之间做最小幅度插值，刚好达到 min 对比度，
+ *   保留站点的灰阶层次（如辅助说明灰字）与品牌色相（如橙/红强调字），避免一刀切全变纯黑/纯白。
+ */
+export function adjustReadableColor(foreground, background, min = MIN_READABLE_CONTRAST) {
+  if (!foreground || !background) return null;
+  if (foreground.a < 0.4) return pickReadableInk(background);
+  const effectiveFg = foreground.a < 1 ? blendOver(foreground, background) : foreground;
+  const current = contrastRatio(effectiveFg, background);
+  if (current >= min) return null;
+  const inkHex = pickReadableInk(background);
+  if (current < 1.5) return inkHex;
+  const target = parseColor(inkHex);
+  if (!target || contrastRatio(target, background) < min) return inkHex;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 16; i += 1) {
+    const mid = (lo + hi) / 2;
+    const candidate = {
+      r: Math.round(effectiveFg.r + (target.r - effectiveFg.r) * mid),
+      g: Math.round(effectiveFg.g + (target.g - effectiveFg.g) * mid),
+      b: Math.round(effectiveFg.b + (target.b - effectiveFg.b) * mid),
+      a: 1,
+    };
+    if (contrastRatio(candidate, background) >= min) hi = mid;
+    else lo = mid;
+  }
+  const r = Math.round(effectiveFg.r + (target.r - effectiveFg.r) * hi);
+  const g = Math.round(effectiveFg.g + (target.g - effectiveFg.g) * hi);
+  const b = Math.round(effectiveFg.b + (target.b - effectiveFg.b) * hi);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
 /** 前景在背景上不够清晰时返回替代墨色，否则返回 null */
 export function readableInkFor(foreground, background, min = MIN_READABLE_CONTRAST) {
   if (!foreground || !background) return null;

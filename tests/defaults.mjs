@@ -24,10 +24,11 @@ await test('所有供应商预设默认81920 tokens', () => {
     assert.equal(providerFromPreset(preset.id).maxTokens, 81920, preset.id);
   }
 });
-await test('缺失或无效的maxTokens补默认值', () => {
-  for (const maxTokens of [undefined, null, 0, -1, Number.NaN, '81920']) {
+await test('缺失或无效的maxTokens补默认值，0 保留为不设置', () => {
+  for (const maxTokens of [undefined, null, -1, Number.NaN, '81920']) {
     assert.equal(normalizeProvider({ maxTokens }).maxTokens, 81920);
   }
+  assert.equal(normalizeProvider({ maxTokens: 0 }).maxTokens, 0);
   assert.equal(normalizeConfig({ settings: {} }).settings.theme, 'plain');
 });
 await test('81920保存往返不被旧32000上限截断', () => {
@@ -80,8 +81,8 @@ await test('升级保留已保存、获取和手工添加的模型列表及选�
 const originalFetch = globalThis.fetch;
 try {
   for (const kind of ['openai', 'anthropic', 'gemini']) {
-    for (const configured of [undefined, 4096, 81920]) {
-      await test(`${kind}请求使用${configured ?? '默认81920'} tokens`, async () => {
+    for (const configured of [undefined, 0, 4096, 81920]) {
+      await test(`${kind}请求使用${configured === 0 ? '省略 max_tokens' : (configured ?? '默认81920') + ' tokens'}`, async () => {
         let payload;
         globalThis.fetch = async (_url, init) => {
           payload = JSON.parse(init.body);
@@ -97,7 +98,13 @@ try {
           model: 'fixture', messages: { system: 'translate', user: 'hello' },
         });
         assert.equal(result.text, 'ok');
-        assert.equal(kind === 'gemini' ? payload.generationConfig.maxOutputTokens : payload.max_tokens, configured ?? 81920);
+        if (configured === 0) {
+          assert.equal('max_tokens' in payload, false);
+          assert.equal('max_completion_tokens' in payload, false);
+          if (kind === 'gemini') assert.equal('maxOutputTokens' in payload.generationConfig, false);
+        } else {
+          assert.equal(kind === 'gemini' ? payload.generationConfig.maxOutputTokens : payload.max_tokens, configured ?? 81920);
+        }
       });
     }
   }
