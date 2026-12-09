@@ -15,3 +15,9 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+# 忽略指定目录
+.agents/
+
+#忽略指定文件
+AGENTS.md
